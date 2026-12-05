@@ -1,6 +1,6 @@
 package smarthome.shared.util;
 
-public abstract class BaseMapper<T, TEntity> {
-    public abstract TEntity toJpaEntity(T domain);
-    public abstract T toDomain(TEntity entity);
+public interface BaseMapper<T, TEntity> {
+    TEntity toJpaEntity(T domain);
+    T toDomain(TEntity entity);
 }

@@ -5,10 +5,25 @@
   </component>
   <component name="ChangeListManager">
     <list default="true" id="907fd915-8f52-4b1d-a388-22d56f1b0402" name="Changes" comment="">
-      <change afterPath="$PROJECT_DIR$/src/main/java/smarthome/shared/util/BaseDtoMapper.java" afterDir="false" />
-      <change afterPath="$PROJECT_DIR$/src/main/java/smarthome/shared/util/BaseMapper.java" afterDir="false" />
-      <change afterPath="$PROJECT_DIR$/src/main/java/smarthome/shared/util/BaseRepository.java" afterDir="false" />
-      <change afterPath="$PROJECT_DIR$/src/main/java/smarthome/shared/util/BaseService.java" afterDir="false" />
+      <change afterPath="$PROJECT_DIR$/.env" afterDir="false" />
+      <change afterPath="$PROJECT_DIR$/Dockerfile" afterDir="false" />
+      <change afterPath="$PROJECT_DIR$/docker-compose.yml" afterDir="false" />
+      <change afterPath="$PROJECT_DIR$/src/main/resources/application.yml" afterDir="false" />
+      <change beforePath="$PROJECT_DIR$/.idea/gradle.xml" beforeDir="false" afterPath="$PROJECT_DIR$/.idea/gradle.xml" afterDir="false" />
+      <change beforePath="$PROJECT_DIR$/build.gradle" beforeDir="false" afterPath="$PROJECT_DIR$/build.gradle" afterDir="false" />
+      <change beforePath="$PROJECT_DIR$/src/main/java/smarthome/device/actuator/infrastructure/ActuatorJpaEntity.java" beforeDir="false" afterPath="$PROJECT_DIR$/src/main/java/smarthome/device/actuator/infrastructure/ActuatorJpaEntity.java" afterDir="false" />
+      <change beforePath="$PROJECT_DIR$/src/main/java/smarthome/device/sensor/infrastructure/SensorJpaEntity.java" beforeDir="false" afterPath="$PROJECT_DIR$/src/main/java/smarthome/device/sensor/infrastructure/SensorJpaEntity.java" afterDir="false" />
+      <change beforePath="$PROJECT_DIR$/src/main/java/smarthome/house/infrastructure/HouseJpaEntity.java" beforeDir="false" afterPath="$PROJECT_DIR$/src/main/java/smarthome/house/infrastructure/HouseJpaEntity.java" afterDir="false" />
+      <change beforePath="$PROJECT_DIR$/src/main/java/smarthome/scenario/infrastructure/ActionActuatorJpaEntity.java" beforeDir="false" afterPath="$PROJECT_DIR$/src/main/java/smarthome/scenario/infrastructure/ActionActuatorJpaEntity.java" afterDir="false" />
+      <change beforePath="$PROJECT_DIR$/src/main/java/smarthome/scenario/infrastructure/ConditionSensorJpaEntity.java" beforeDir="false" afterPath="$PROJECT_DIR$/src/main/java/smarthome/scenario/infrastructure/ConditionSensorJpaEntity.java" afterDir="false" />
+      <change beforePath="$PROJECT_DIR$/src/main/java/smarthome/scenario/infrastructure/ScenarioActionJpaEntity.java" beforeDir="false" afterPath="$PROJECT_DIR$/src/main/java/smarthome/scenario/infrastructure/ScenarioActionJpaEntity.java" afterDir="false" />
+      <change beforePath="$PROJECT_DIR$/src/main/java/smarthome/scenario/infrastructure/ScenarioConditionJpaEntity.java" beforeDir="false" afterPath="$PROJECT_DIR$/src/main/java/smarthome/scenario/infrastructure/ScenarioConditionJpaEntity.java" afterDir="false" />
+      <change beforePath="$PROJECT_DIR$/src/main/java/smarthome/scenario/infrastructure/ScenarioJpaEntity.java" beforeDir="false" afterPath="$PROJECT_DIR$/src/main/java/smarthome/scenario/infrastructure/ScenarioJpaEntity.java" afterDir="false" />
+      <change beforePath="$PROJECT_DIR$/src/main/java/smarthome/tag/infrastructure/TagJpaEntity.java" beforeDir="false" afterPath="$PROJECT_DIR$/src/main/java/smarthome/tag/infrastructure/TagJpaEntity.java" afterDir="false" />
+      <change beforePath="$PROJECT_DIR$/src/main/java/smarthome/telemetry/infrastructure/ScenarioLogJpaEntity.java" beforeDir="false" afterPath="$PROJECT_DIR$/src/main/java/smarthome/telemetry/infrastructure/ScenarioLogJpaEntity.java" afterDir="false" />
+      <change beforePath="$PROJECT_DIR$/src/main/java/smarthome/telemetry/infrastructure/SensorLogJpaEntity.java" beforeDir="false" afterPath="$PROJECT_DIR$/src/main/java/smarthome/telemetry/infrastructure/SensorLogJpaEntity.java" afterDir="false" />
+      <change beforePath="$PROJECT_DIR$/src/main/java/smarthome/user/infrastructure/UserJpaEntity.java" beforeDir="false" afterPath="$PROJECT_DIR$/src/main/java/smarthome/user/infrastructure/UserJpaEntity.java" afterDir="false" />
+      <change beforePath="$PROJECT_DIR$/src/main/resources/db/migration/V1_0__create_schema.sql" beforeDir="false" afterPath="$PROJECT_DIR$/src/main/resources/db/migration/V1_0__create_schema.sql" afterDir="false" />
     </list>
     <option name="SHOW_DIALOG" value="false" />
     <option name="HIGHLIGHT_CONFLICTS" value="true" />
@@ -44,61 +59,61 @@
   </component>
   <component name="NextEditCompletionFeaturesState">
     <decayedCancelled>
-      <entry key="MS100" value="1.2871745917335105" />
-      <entry key="MS500" value="1.8009092695045972" />
-      <entry key="S2" value="2.5315998010994245" />
-      <entry key="S5" value="3.4964079259220595" />
-      <entry key="S10" value="5.164271612512526" />
-      <entry key="S30" value="11.447064013816675" />
-      <entry key="S60" value="16.784097962198047" />
-      <entry key="M2" value="24.239670876060945" />
-      <entry key="M5" value="42.5155936552908" />
-      <entry key="M10" value="58.335766482553616" />
-      <entry key="M15" value="66.39819390138533" />
-      <entry key="M30" value="78.57073675837184" />
-      <entry key="H1" value="89.96297325166242" />
-      <entry key="H2" value="99.74565982606826" />
-      <entry key="H4" value="106.73156358882693" />
-      <entry key="D1" value="114.25405425318559" />
-      <entry key="W1" value="115.744950451583" />
+      <entry key="MS100" value="2.148355641151687E-261" />
+      <entry key="MS500" value="7.607552813106358E-53" />
+      <entry key="S2" value="1.3257088801867922E-13" />
+      <entry key="S5" value="1.0490825754972988E-5" />
+      <entry key="S10" value="0.0045868496673969325" />
+      <entry key="S30" value="0.34946497988538416" />
+      <entry key="S60" value="1.6174642335784335" />
+      <entry key="M2" value="5.331042454039645" />
+      <entry key="M5" value="17.2440298648354" />
+      <entry key="M10" value="33.89734958800366" />
+      <entry key="M15" value="48.824794517634686" />
+      <entry key="M30" value="83.06296534026337" />
+      <entry key="H1" value="120.08129275583737" />
+      <entry key="H2" value="150.84017405652096" />
+      <entry key="H4" value="171.92170403808407" />
+      <entry key="D1" value="193.9628154224755" />
+      <entry key="W1" value="198.26577170001704" />
     </decayedCancelled>
     <decayedSelected>
-      <entry key="MS100" value="1.0642492427858403E-36" />
-      <entry key="MS500" value="7.644779921167027E-8" />
-      <entry key="S2" value="0.026485577773122198" />
-      <entry key="S5" value="0.35293229671677384" />
-      <entry key="S10" value="0.8394648501563097" />
-      <entry key="S30" value="1.497189638401359" />
-      <entry key="S60" value="1.7347495299815165" />
-      <entry key="M2" value="1.9694536685288846" />
-      <entry key="M5" value="2.72897473573504" />
-      <entry key="M10" value="3.5051408047342947" />
-      <entry key="M15" value="3.9197723085055225" />
-      <entry key="M30" value="4.6527590063791795" />
-      <entry key="H1" value="5.569498559653046" />
-      <entry key="H2" value="6.470575322538227" />
-      <entry key="H4" value="7.131694088302593" />
-      <entry key="D1" value="7.838092235621214" />
-      <entry key="W1" value="7.976407081539827" />
+      <entry key="MS100" value="1.0" />
+      <entry key="MS500" value="1.0000000000314098" />
+      <entry key="S2" value="1.0023673684901402" />
+      <entry key="S5" value="1.0890648510856928" />
+      <entry key="S10" value="1.2984647334340742" />
+      <entry key="S30" value="1.7519835157082553" />
+      <entry key="S60" value="2.5081243138049554" />
+      <entry key="M2" value="4.38487019334263" />
+      <entry key="M5" value="10.167824085236568" />
+      <entry key="M10" value="17.845722624779647" />
+      <entry key="M15" value="23.28626766235629" />
+      <entry key="M30" value="32.59347911217052" />
+      <entry key="H1" value="40.25942033223662" />
+      <entry key="H2" value="45.6510214407171" />
+      <entry key="H4" value="49.005712164377535" />
+      <entry key="D1" value="52.280835144313556" />
+      <entry key="W1" value="52.89581090144273" />
     </decayedSelected>
     <decayedShown>
-      <entry key="MS100" value="0.8079303431764598" />
-      <entry key="MS500" value="1.2409671444977024" />
-      <entry key="S2" value="2.254489406343963" />
-      <entry key="S5" value="3.6364926791738323" />
-      <entry key="S10" value="5.8253624146395" />
-      <entry key="S30" value="12.81989373189339" />
-      <entry key="S60" value="18.43210641070893" />
-      <entry key="M2" value="26.14783062693517" />
-      <entry key="M5" value="45.20021391762402" />
-      <entry key="M10" value="61.809534052562476" />
-      <entry key="M15" value="70.29386007074048" />
-      <entry key="M30" value="83.20909292034644" />
-      <entry key="H1" value="95.5242253909792" />
-      <entry key="H2" value="106.21167980801809" />
-      <entry key="H4" value="113.86083039094929" />
-      <entry key="D1" value="122.09171585187873" />
-      <entry key="W1" value="123.72129528838757" />
+      <entry key="MS100" value="0.0015645896046672298" />
+      <entry key="MS500" value="0.2747135543948684" />
+      <entry key="S2" value="0.7248664620526435" />
+      <entry key="S5" value="0.9392261590606671" />
+      <entry key="S10" value="1.1875282038069435" />
+      <entry key="S30" value="2.0283174609919095" />
+      <entry key="S60" value="4.063578738797043" />
+      <entry key="M2" value="9.65380938046124" />
+      <entry key="M5" value="27.34852643799739" />
+      <entry key="M10" value="51.684350289081394" />
+      <entry key="M15" value="72.0574275884705" />
+      <entry key="M30" value="115.61556063878064" />
+      <entry key="H1" value="160.31386579478348" />
+      <entry key="H2" value="196.47542274155603" />
+      <entry key="H4" value="220.91878824701584" />
+      <entry key="D1" value="246.2420910896935" />
+      <entry key="W1" value="251.1613565498935" />
     </decayedShown>
   </component>
   <component name="ProjectColorInfo">{
@@ -116,7 +131,6 @@
     "RunOnceActivity.ShowReadmeOnStart": "true",
     "RunOnceActivity.git.unshallow": "true",
     "RunOnceActivity.typescript.service.memoryLimit.init": "true",
-    "git-widget-placeholder": "main",
     "kotlin-language-version-configured": "true",
     "last_opened_file_path": "/home/alex/projects/smarthome/src/main/java/smarthome/device/sensor",
     "nodejs_package_manager_path": "npm"
