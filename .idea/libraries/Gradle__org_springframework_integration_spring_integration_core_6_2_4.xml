@@ -1,0 +1,12 @@
+<component name="libraryTable">
+  <library name="Gradle: org.springframework.integration:spring-integration-core:6.2.4" type="java-imported" external-system-id="GRADLE">
+    <properties groupId="org.springframework.integration" artifactId="spring-integration-core" version="6.2.4" baseVersion="6.2.4" />
+    <CLASSES>
+      <root url="jar://$USER_HOME$/.gradle/caches/modules-2/files-2.1/org.springframework.integration/spring-integration-core/6.2.4/6068b2589047bde910c8e9ef6b71691ecbf49594/spring-integration-core-6.2.4.jar!/" />
+    </CLASSES>
+    <JAVADOC />
+    <SOURCES>
+      <root url="jar://$USER_HOME$/.gradle/caches/modules-2/files-2.1/org.springframework.integration/spring-integration-core/6.2.4/ded85cc54439547850d57e55c9a444de3b46bc6c/spring-integration-core-6.2.4-sources.jar!/" />
+    </SOURCES>
+  </library>
+</component>

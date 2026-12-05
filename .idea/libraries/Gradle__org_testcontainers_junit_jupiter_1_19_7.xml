@@ -1,0 +1,12 @@
+<component name="libraryTable">
+  <library name="Gradle: org.testcontainers:junit-jupiter:1.19.7" type="java-imported" external-system-id="GRADLE">
+    <properties groupId="org.testcontainers" artifactId="junit-jupiter" version="1.19.7" baseVersion="1.19.7" />
+    <CLASSES>
+      <root url="jar://$USER_HOME$/.gradle/caches/modules-2/files-2.1/org.testcontainers/junit-jupiter/1.19.7/6b0a7a88353388ab15e1b9088dca551c6942d888/junit-jupiter-1.19.7.jar!/" />
+    </CLASSES>
+    <JAVADOC />
+    <SOURCES>
+      <root url="jar://$USER_HOME$/.gradle/caches/modules-2/files-2.1/org.testcontainers/junit-jupiter/1.19.7/38b643da7bc269ac482d325ee5034167e625228c/junit-jupiter-1.19.7-sources.jar!/" />
+    </SOURCES>
+  </library>
+</component>

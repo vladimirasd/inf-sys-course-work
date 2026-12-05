@@ -1,0 +1,150 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<project version="4">
+  <component name="AutoImportSettings">
+    <option name="autoReloadType" value="SELECTIVE" />
+  </component>
+  <component name="ChangeListManager">
+    <list default="true" id="907fd915-8f52-4b1d-a388-22d56f1b0402" name="Changes" comment="">
+      <change afterPath="$PROJECT_DIR$/src/main/java/smarthome/shared/util/BaseDtoMapper.java" afterDir="false" />
+      <change afterPath="$PROJECT_DIR$/src/main/java/smarthome/shared/util/BaseMapper.java" afterDir="false" />
+      <change afterPath="$PROJECT_DIR$/src/main/java/smarthome/shared/util/BaseRepository.java" afterDir="false" />
+      <change afterPath="$PROJECT_DIR$/src/main/java/smarthome/shared/util/BaseService.java" afterDir="false" />
+    </list>
+    <option name="SHOW_DIALOG" value="false" />
+    <option name="HIGHLIGHT_CONFLICTS" value="true" />
+    <option name="HIGHLIGHT_NON_ACTIVE_CHANGELIST" value="false" />
+    <option name="LAST_RESOLUTION" value="IGNORE" />
+  </component>
+  <component name="ExternalProjectsData">
+    <projectState path="$PROJECT_DIR$">
+      <ProjectState />
+    </projectState>
+  </component>
+  <component name="ExternalProjectsManager">
+    <system id="GRADLE">
+      <state>
+        <projects_view>
+          <tree_state>
+            <expand />
+            <select />
+          </tree_state>
+        </projects_view>
+      </state>
+    </system>
+  </component>
+  <component name="FileTemplateManagerImpl">
+    <option name="RECENT_TEMPLATES">
+      <list>
+        <option value="Class" />
+      </list>
+    </option>
+  </component>
+  <component name="Git.Settings">
+    <option name="RECENT_GIT_ROOT_PATH" value="$PROJECT_DIR$" />
+  </component>
+  <component name="NextEditCompletionFeaturesState">
+    <decayedCancelled>
+      <entry key="MS100" value="1.2871745917335105" />
+      <entry key="MS500" value="1.8009092695045972" />
+      <entry key="S2" value="2.5315998010994245" />
+      <entry key="S5" value="3.4964079259220595" />
+      <entry key="S10" value="5.164271612512526" />
+      <entry key="S30" value="11.447064013816675" />
+      <entry key="S60" value="16.784097962198047" />
+      <entry key="M2" value="24.239670876060945" />
+      <entry key="M5" value="42.5155936552908" />
+      <entry key="M10" value="58.335766482553616" />
+      <entry key="M15" value="66.39819390138533" />
+      <entry key="M30" value="78.57073675837184" />
+      <entry key="H1" value="89.96297325166242" />
+      <entry key="H2" value="99.74565982606826" />
+      <entry key="H4" value="106.73156358882693" />
+      <entry key="D1" value="114.25405425318559" />
+      <entry key="W1" value="115.744950451583" />
+    </decayedCancelled>
+    <decayedSelected>
+      <entry key="MS100" value="1.0642492427858403E-36" />
+      <entry key="MS500" value="7.644779921167027E-8" />
+      <entry key="S2" value="0.026485577773122198" />
+      <entry key="S5" value="0.35293229671677384" />
+      <entry key="S10" value="0.8394648501563097" />
+      <entry key="S30" value="1.497189638401359" />
+      <entry key="S60" value="1.7347495299815165" />
+      <entry key="M2" value="1.9694536685288846" />
+      <entry key="M5" value="2.72897473573504" />
+      <entry key="M10" value="3.5051408047342947" />
+      <entry key="M15" value="3.9197723085055225" />
+      <entry key="M30" value="4.6527590063791795" />
+      <entry key="H1" value="5.569498559653046" />
+      <entry key="H2" value="6.470575322538227" />
+      <entry key="H4" value="7.131694088302593" />
+      <entry key="D1" value="7.838092235621214" />
+      <entry key="W1" value="7.976407081539827" />
+    </decayedSelected>
+    <decayedShown>
+      <entry key="MS100" value="0.8079303431764598" />
+      <entry key="MS500" value="1.2409671444977024" />
+      <entry key="S2" value="2.254489406343963" />
+      <entry key="S5" value="3.6364926791738323" />
+      <entry key="S10" value="5.8253624146395" />
+      <entry key="S30" value="12.81989373189339" />
+      <entry key="S60" value="18.43210641070893" />
+      <entry key="M2" value="26.14783062693517" />
+      <entry key="M5" value="45.20021391762402" />
+      <entry key="M10" value="61.809534052562476" />
+      <entry key="M15" value="70.29386007074048" />
+      <entry key="M30" value="83.20909292034644" />
+      <entry key="H1" value="95.5242253909792" />
+      <entry key="H2" value="106.21167980801809" />
+      <entry key="H4" value="113.86083039094929" />
+      <entry key="D1" value="122.09171585187873" />
+      <entry key="W1" value="123.72129528838757" />
+    </decayedShown>
+  </component>
+  <component name="ProjectColorInfo">{
+  &quot;associatedIndex&quot;: 3,
+  &quot;fromUser&quot;: false
+}</component>
+  <component name="ProjectId" id="3N1ePCK25gwcs0QR2H28PNZr6VD" />
+  <component name="ProjectViewState">
+    <option name="hideEmptyMiddlePackages" value="true" />
+    <option name="showLibraryContents" value="true" />
+  </component>
+  <component name="PropertiesComponent"><![CDATA[{
+  "keyToString": {
+    "ModuleVcsDetector.initialDetectionPerformed": "true",
+    "RunOnceActivity.ShowReadmeOnStart": "true",
+    "RunOnceActivity.git.unshallow": "true",
+    "RunOnceActivity.typescript.service.memoryLimit.init": "true",
+    "git-widget-placeholder": "main",
+    "kotlin-language-version-configured": "true",
+    "last_opened_file_path": "/home/alex/projects/smarthome/src/main/java/smarthome/device/sensor",
+    "nodejs_package_manager_path": "npm"
+  }
+}]]></component>
+  <component name="RecentsManager">
+    <key name="CopyFile.RECENT_KEYS">
+      <recent name="$PROJECT_DIR$/src/main/java/smarthome/device/sensor" />
+    </key>
+  </component>
+  <component name="SharedIndexes">
+    <attachedChunks>
+      <set>
+        <option value="bundled-jdk-30f59d01ecdd-ac68fc9d2b05-intellij.indexing.shared.core-IU-263.7307.353" />
+      </set>
+    </attachedChunks>
+  </component>
+  <component name="TaskManager">
+    <task active="true" id="Default" summary="Default task">
+      <changelist id="907fd915-8f52-4b1d-a388-22d56f1b0402" name="Changes" comment="" />
+      <created>1796418974666</created>
+      <option name="number" value="Default" />
+      <option name="presentableId" value="Default" />
+      <updated>1796418974666</updated>
+    </task>
+    <servers />
+  </component>
+  <component name="TypeScriptGeneratedFilesManager">
+    <option name="version" value="3" />
+  </component>
+</project>
