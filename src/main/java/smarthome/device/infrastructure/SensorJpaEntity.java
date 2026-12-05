@@ -1,4 +1,4 @@
-package smarthome.device.sensor.infrastructure;
+package smarthome.device.infrastructure;
 
 import smarthome.house.infrastructure.HouseJpaEntity;
 import smarthome.tag.infrastructure.TagJpaEntity;

@@ -1,6 +1,6 @@
 package smarthome.scenario.infrastructure;
 
-import smarthome.device.actuator.infrastructure.ActuatorJpaEntity;
+import smarthome.device.infrastructure.ActuatorJpaEntity;
 import jakarta.persistence.*;
 import lombok.*;
 

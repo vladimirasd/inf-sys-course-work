@@ -1,6 +1,6 @@
 package smarthome.scenario.infrastructure;
 
-import smarthome.device.sensor.infrastructure.SensorJpaEntity;
+import smarthome.device.infrastructure.SensorJpaEntity;
 import jakarta.persistence.*;
 import lombok.*;
 
