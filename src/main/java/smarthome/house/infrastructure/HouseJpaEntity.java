@@ -1,5 +1,7 @@
 package smarthome.house.infrastructure;
 
+import org.hibernate.annotations.OnDelete;
+import org.hibernate.annotations.OnDeleteAction;
 import smarthome.user.infrastructure.UserJpaEntity;
 import jakarta.persistence.*;
 import lombok.*;
@@ -19,6 +21,7 @@ public class HouseJpaEntity {
 
     @ManyToOne(fetch = FetchType.LAZY, optional = false)
     @JoinColumn(name = "user_id", nullable = false)
+    @OnDelete(action = OnDeleteAction.CASCADE)
     private UserJpaEntity user;
 
     public boolean isOwnedBy(Long userId) {

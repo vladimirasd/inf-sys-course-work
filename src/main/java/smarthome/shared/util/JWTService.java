@@ -1,6 +1,7 @@
 package smarthome.shared.util;
 
 import io.jsonwebtoken.*;
+import io.jsonwebtoken.security.Keys;
 import org.springframework.stereotype.Service;
 
 import javax.crypto.SecretKey;
@@ -9,8 +10,6 @@ import java.util.Date;
 
 @Service
 public class JWTService {
-
-
     private static final String SECRET = System.getenv("JWT_SECRET");
 
     private static final long EXPIRATION_MS = 2 * 60 * 60 * 1000;

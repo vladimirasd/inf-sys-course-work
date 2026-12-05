@@ -1,22 +1,24 @@
 package smarthome.user.infrastructure;
 
-import org.springframework.stereotype.Component;
 import smarthome.shared.util.BaseRepository;
-import java.util.*;
-import org.springframework.transaction.annotation.Transactional;
+import smarthome.user.domain.User;
 
-@Component
+import java.util.Optional;
+
 public class UserRepository extends BaseRepository<User, UserJpaEntity, UserMapper, UserJpaRepository> {
-    public UserRepository(UserMapper mapper, UserJpaRepository jpaRepository) {
-        super(mapper, jpaRepository);
+    public UserRepository(UserMapper mapper, UserJpaRepository userJpaRepository) {
+        super(mapper, userJpaRepository);
     }
 
-    @Transactional
-    public User findByName(String name) {
-        UserJpaEntity entity = jpaRepo.findByName(name).orElseGet(null);
-        if(entity == null)
-            return null;
-        return mapper.toDomain(entity);
+    public Optional<User> findByName(String name) {
+        return jpaRepo.findByName(name).map(mapper::toDomain);
     }
 
+    public boolean existsByName(String name) {
+        return jpaRepo.existsByName(name);
+    }
+
+    public boolean existsByEmail(String email) {
+        return jpaRepo.existsByEmail(email);
+    }
 }

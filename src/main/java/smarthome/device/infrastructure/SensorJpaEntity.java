@@ -1,5 +1,7 @@
 package smarthome.device.infrastructure;
 
+import org.hibernate.annotations.OnDelete;
+import org.hibernate.annotations.OnDeleteAction;
 import smarthome.house.infrastructure.HouseJpaEntity;
 import smarthome.tag.infrastructure.TagJpaEntity;
 import jakarta.persistence.*;
@@ -28,6 +30,7 @@ public class SensorJpaEntity {
 
     @ManyToOne(fetch = FetchType.LAZY, optional = false)
     @JoinColumn(name = "house_id", nullable = false)
+    @OnDelete(action = OnDeleteAction.CASCADE)
     private HouseJpaEntity house;
 
     @ManyToMany(fetch = FetchType.LAZY)

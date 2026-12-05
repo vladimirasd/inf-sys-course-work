@@ -1,3 +1,5 @@
+BEGIN;
+
 CREATE TABLE users (
    id BIGINT GENERATED ALWAYS AS IDENTITY PRIMARY KEY,
    name VARCHAR(255) NOT NULL UNIQUE,
@@ -136,6 +138,7 @@ CREATE TABLE condition_sensors (
    CONSTRAINT fk_cd_sensor FOREIGN KEY (sensor_id) REFERENCES sensors(id) ON DELETE CASCADE
 );
 
+
 -- Устройства конкретного дома для отображения схемы
 CREATE INDEX IF NOT EXISTS idx_sensors_house_id   ON sensors   (house_id);
 CREATE INDEX IF NOT EXISTS idx_actuators_house_id ON actuators (house_id);
@@ -150,3 +153,5 @@ CREATE INDEX IF NOT EXISTS idx_scenario_conditions_scenario ON scenario_conditio
 CREATE INDEX IF NOT EXISTS idx_scenario_actions_scenario    ON scenario_actions    (scenario_id);
 CREATE INDEX IF NOT EXISTS idx_condition_sensors_condition  ON condition_sensors (condition_id);
 CREATE INDEX IF NOT EXISTS idx_action_actuators_action      ON action_actuators  (action_id);
+
+COMMIT;

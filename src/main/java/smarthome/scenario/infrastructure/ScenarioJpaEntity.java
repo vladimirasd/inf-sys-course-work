@@ -1,5 +1,7 @@
 package smarthome.scenario.infrastructure;
 
+import org.hibernate.annotations.OnDelete;
+import org.hibernate.annotations.OnDeleteAction;
 import smarthome.tag.infrastructure.TagJpaEntity;
 import smarthome.telemetry.infrastructure.ScenarioLogJpaEntity;
 import smarthome.user.infrastructure.UserJpaEntity;
@@ -28,6 +30,7 @@ public class ScenarioJpaEntity {
 
     @ManyToOne(fetch = FetchType.LAZY, optional = false)
     @JoinColumn(name = "user_id", nullable = false)
+    @OnDelete(action = OnDeleteAction.CASCADE)
     private UserJpaEntity user;
 
     @OneToMany(mappedBy = "scenario", cascade = CascadeType.ALL, orphanRemoval = true, fetch = FetchType.LAZY)
@@ -35,9 +38,6 @@ public class ScenarioJpaEntity {
 
     @OneToMany(mappedBy = "scenario", cascade = CascadeType.ALL, orphanRemoval = true, fetch = FetchType.LAZY)
     private List<ScenarioActionJpaEntity> actions = new ArrayList<>();
-
-    @OneToMany(mappedBy = "scenario", cascade = CascadeType.ALL, orphanRemoval = true, fetch = FetchType.LAZY)
-    private List<ScenarioLogJpaEntity> logs = new ArrayList<>();
 
     @ManyToMany(fetch = FetchType.LAZY)
     @JoinTable(

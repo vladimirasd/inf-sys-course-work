@@ -22,7 +22,6 @@ public class ActionActuatorJpaEntity {
     @JoinColumn(name = "actuator_id", nullable = false)
     private ActuatorJpaEntity actuator;
 
-    /** Позиция актуатора в выражении, например actuators[1] -> num = 1. */
     @Column(name = "num")
     private Integer num;
 }

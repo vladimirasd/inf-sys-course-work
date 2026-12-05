@@ -1,11 +1,11 @@
 package smarthome.shared.util;
 
-import org.springframework.security.crypto.*;
+import org.springframework.security.crypto.bcrypt.BCryptPasswordEncoder;
+import org.springframework.security.crypto.password.PasswordEncoder;
 import org.springframework.stereotype.Service;
 
 @Service
 public class HashService {
-
     private final PasswordEncoder passwordEncoder;
 
     public HashService() {

@@ -1,3 +1,5 @@
+BEGIN;
+
 -- Получение логов сенсора
 CREATE OR REPLACE FUNCTION get_sensor_history(
     param_sensor_id BIGINT,
@@ -45,3 +47,5 @@ CREATE OR REPLACE FUNCTION manual_activate_scenario(
                 WHERE sa.scenario_id = param_scenario_id;
     END;
 $$ LANGUAGE plpgsql;
+
+COMMIT;

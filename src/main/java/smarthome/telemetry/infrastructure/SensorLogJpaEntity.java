@@ -1,5 +1,7 @@
 package smarthome.telemetry.infrastructure;
 
+import org.hibernate.annotations.OnDelete;
+import org.hibernate.annotations.OnDeleteAction;
 import smarthome.device.infrastructure.SensorJpaEntity;
 import jakarta.persistence.*;
 import lombok.*;
@@ -17,6 +19,7 @@ public class SensorLogJpaEntity {
 
     @ManyToOne(fetch = FetchType.LAZY, optional = false)
     @JoinColumn(name = "sensor_id", nullable = false)
+    @OnDelete(action = OnDeleteAction.CASCADE)
     private SensorJpaEntity sensor;
 
     @Column(name = "date_and_time", nullable = false)
