@@ -50,7 +50,7 @@ public class MqttConfig {
     @Bean
     public MqttPahoMessageDrivenChannelAdapter sensorAdapter(MqttPahoClientFactory f) {
         var a = new MqttPahoMessageDrivenChannelAdapter(
-                CLIENT_ID + "-in-sensors", f, "+/+/sensors/+");
+                CLIENT_ID + "-in-sensors", f, "+/+/sensors/+/+");
         a.setQos(QOS);
         a.setOutputChannel(sensorChannel());
 
@@ -62,7 +62,7 @@ public class MqttConfig {
     @Bean
     public MqttPahoMessageDrivenChannelAdapter actuatorAdapter(MqttPahoClientFactory f) {
         var a = new MqttPahoMessageDrivenChannelAdapter(
-                CLIENT_ID + "-in-actuators", f, "+/+/actuators/+");
+                CLIENT_ID + "-in-actuators", f, "+/+/actuators/+/+");
         a.setQos(QOS);
         a.setOutputChannel(actuatorChannel());
         a.setAutoStartup(false);

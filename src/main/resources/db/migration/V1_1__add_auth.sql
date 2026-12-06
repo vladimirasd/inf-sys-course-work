@@ -2,7 +2,4 @@ BEGIN;
 
 ALTER TABLE users ADD password TEXT NOT NULL;
 
-ALTER TABLE sensors ADD token TEXT NOT NULL;
-ALTER TABLE actuators ADD token TEXT NOT NULL;
-
 COMMIT;

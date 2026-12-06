@@ -67,6 +67,9 @@ public class MqttAuthController {
         String username = jwtService.getUsernameFromToken(token);
         boolean isAllowed = request.topic().startsWith(username);
 
+        System.out.println(username + " -- " + request.topic());
+        System.out.println("=======================");
+
         if (isAllowed) {
             return ResponseEntity.ok(Map.of("Ok", true));
         } else {
