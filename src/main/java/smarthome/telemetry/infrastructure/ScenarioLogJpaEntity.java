@@ -18,7 +18,6 @@ public class ScenarioLogJpaEntity {
 
     @ManyToOne(fetch = FetchType.LAZY, optional = false)
     @JoinColumn(name = "scenario_id", nullable = false)
-    @OnDelete(action = OnDeleteAction.CASCADE)
     private ScenarioJpaEntity scenario;
 
     @Column(name = "date_and_time", nullable = false)

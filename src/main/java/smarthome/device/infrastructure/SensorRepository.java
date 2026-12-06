@@ -7,6 +7,7 @@ import smarthome.tag.domain.Tag;
 import smarthome.tag.infrastructure.TagMapper;
 
 import java.util.List;
+import java.util.Optional;
 import java.util.Set;
 import java.util.stream.Collectors;
 
@@ -19,6 +20,10 @@ public class SensorRepository extends BaseRepository<Sensor, SensorJpaEntity, Se
         super(mapper, sensorJpaRepository);
 
         this.tagMapper = tagMapper;
+    }
+
+    public Optional<Sensor> findByMqttTopicAndHouseId(String mqttTopic, Long houseId) {
+        return jpaRepo.findByMqttTopicAndHouse_Id(mqttTopic, houseId).map(mapper::toDomain);
     }
 
     @Override

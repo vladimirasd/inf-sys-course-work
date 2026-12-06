@@ -6,6 +6,8 @@ import smarthome.house.infrastructure.HouseJpaEntity;
 import smarthome.tag.infrastructure.TagJpaEntity;
 import jakarta.persistence.*;
 import lombok.*;
+
+import java.math.BigDecimal;
 import java.util.HashSet;
 import java.util.Set;
 
@@ -40,4 +42,13 @@ public class SensorJpaEntity {
             inverseJoinColumns = @JoinColumn(name = "tag_id")
     )
     private Set<TagJpaEntity> tags = new HashSet<>();
+
+    @Column(nullable = false)
+    private boolean online;
+
+    @Column(name = "val", precision = 19, scale = 4)
+    private BigDecimal value;
+
+    @Column(name = "stores_log", nullable = false)
+    private boolean storesLog;
 }

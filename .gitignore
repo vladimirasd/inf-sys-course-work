@@ -2,6 +2,9 @@ bin/
 build/
 .gradle/
 .idea/
+<<<<<<< HEAD
 **/dist/**
 **/build/**
 **/node_modules/**
+node_modules/
+

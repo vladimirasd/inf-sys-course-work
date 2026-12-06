@@ -14,5 +14,5 @@ public class ScenarioLog{
 
     private Scenario scenario;
 
-    private Long dateAndTime;
+    private Long timestamp;
 }

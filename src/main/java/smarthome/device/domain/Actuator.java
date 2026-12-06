@@ -18,4 +18,15 @@ public class Actuator{
     private String mqttTopic;
 
     private Long houseId;
+
+    private boolean online;
+
+    public Actuator(Long id, String name, String jwt, String mqttTopic, Long houseId) {
+        this.id = id;
+        this.name = name;
+        this.jwt = jwt;
+        this.mqttTopic = mqttTopic;
+        this.houseId = houseId;
+        this.online = true;
+    }
 }

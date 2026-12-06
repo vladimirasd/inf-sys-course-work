@@ -7,7 +7,7 @@ import com.ezylang.evalex.Expression;
 import com.ezylang.evalex.data.EvaluationValue;
 import org.springframework.stereotype.Component;
 
-@Component 
+@Component
 public class ScenarioComputer {
 
 
