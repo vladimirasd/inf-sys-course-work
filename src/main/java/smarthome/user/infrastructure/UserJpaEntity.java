@@ -22,4 +22,7 @@ public class UserJpaEntity {
 
     @Column(columnDefinition = "TEXT")
     private String phone;
+
+    @Column(nullable = false, columnDefinition = "TEXT")
+    private String password;
 }

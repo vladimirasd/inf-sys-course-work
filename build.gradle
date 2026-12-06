@@ -33,7 +33,8 @@ dependencies {
     runtimeOnly 'org.postgresql:postgresql'
 
     // Flyway для миграций
-    implementation 'org.flywaydb:flyway-core'
+    implementation("org.springframework.boot:spring-boot-starter-flyway")
+    implementation 'org.flywaydb:flyway-database-postgresql'
 
     // JWT (для авторизации пользователей и устройств)
     implementation 'io.jsonwebtoken:jjwt-api:0.12.5'
@@ -51,6 +52,9 @@ dependencies {
     // MapStruct
     implementation 'org.mapstruct:mapstruct:1.5.5.Final'
     annotationProcessor 'org.mapstruct:mapstruct-processor:1.5.5.Final'
+
+    // Jackson
+    implementation("com.fasterxml.jackson.core:jackson-databind:2.21.7")
 
     // Тестирование
     testImplementation 'org.springframework.boot:spring-boot-starter-test'

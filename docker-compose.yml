@@ -19,6 +19,22 @@ services:
     networks:
       - smarthome-net
 
+  mosquitto:
+    image: iegomez/mosquitto-go-auth:latest
+    container_name: smarthome-mosquitto
+    restart: unless-stopped
+    ports:
+      - "1883:1883"
+    environment:
+      - JWT_SECRET=${JWT_SECRET:-change_me_in_production}
+    volumes:
+      - ./mosquitto/mosquitto.conf:/mosquitto/mosquitto.conf:ro
+      - ./mosquitto/config/go-auth.conf:/mosquitto/config/go-auth.conf:ro
+      - ./mosquitto/entrypoint.sh:/mosquitto/entrypoint.sh:ro
+    entrypoint: [ "/bin/sh", "/mosquitto/entrypoint.sh" ]
+    networks:
+      - smarthome-net
+
   app:
     build:
       context: .
@@ -28,16 +44,16 @@ services:
     ports:
       - "8080:8080"
     environment:
-      SPRING_PROFILES_ACTIVE: prod
-
       SPRING_DATASOURCE_URL: jdbc:postgresql://postgres:5432/${POSTGRES_DB:-smarthome}
       SPRING_DATASOURCE_USERNAME: ${POSTGRES_USER:-smarthome}
       SPRING_DATASOURCE_PASSWORD: ${POSTGRES_PASSWORD:-password}
 
-      SMARTHOME_JWT_SECRET: ${JWT_SECRET:-change_me_in_production}
+      JWT_SECRET: ${JWT_SECRET:-change_me_in_production}
     depends_on:
       postgres:
         condition: service_healthy
+      mosquitto:
+        condition: service_started
     networks:
       - smarthome-net
 

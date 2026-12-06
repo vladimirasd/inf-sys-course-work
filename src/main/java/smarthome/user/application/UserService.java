@@ -1,22 +1,25 @@
 package smarthome.user.application;
 
+import lombok.AllArgsConstructor;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.*;
-
-import smarthome.shared.util.*;
+import smarthome.security.HashService;
+import smarthome.shared.exception.ConstraintViolationException;
+import smarthome.shared.exception.EntityNotFoundException;
 import smarthome.user.domain.User;
 import smarthome.user.infrastructure.UserRepository;
 
 import java.util.Optional;
 
 @Service
+@AllArgsConstructor
 public class UserService {
-    private UserRepository userRepo;
-    private HashService hashService;    
+    private final UserRepository userRepo;
+    private final HashService hashService;
 
-    public UserService(UserRepository userRepo, HashService hashService) {
-        this.userRepo = userRepo; 
-        this.hashService = hashService;
+    @Transactional
+    public Optional<User> getByName(String name) {
+        return userRepo.findByName(name);
     }
 
     @Transactional(isolation = Isolation.REPEATABLE_READ)
@@ -24,30 +27,28 @@ public class UserService {
         Optional<User> existingUser = userRepo.findByName(user.getName());
 
         if (existingUser.isEmpty()) {
-            throw new IllegalArgumentException("No such user");
+            throw new EntityNotFoundException("Пользователь не найден");
         }
 
-        if(hashService.matches(user.getPassword(), existingUser.get().getPassword())){
-            throw new IllegalArgumentException("Invalid password");
+        if (hashService.matches(user.getPassword(), existingUser.get().getPassword())){
+            throw new ConstraintViolationException("Неверный пароль");
         }
 
         return true;
-                
     }
 
     @Transactional(isolation = Isolation.REPEATABLE_READ)
-    public boolean tryRegister(User user){
+    public boolean tryRegister(User user) {
         Optional<User> existingUser = userRepo.findByName(user.getName());
 
         if (existingUser.isEmpty()) {
-            throw new IllegalArgumentException("No such user");
+            throw new EntityNotFoundException("Пользователь не найден");
         }
 
-        user.setPassword(hashService.hash(user.getPassword()));
+        User hashedUser = new User(null, user.getName(), user.getEmail(),
+                user.getPhone(), hashService.hash(user.getPassword()));
+        userRepo.save(hashedUser);
 
         return true;
-                
     }
-
-
 }

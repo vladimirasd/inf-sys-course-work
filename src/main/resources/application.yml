@@ -22,6 +22,10 @@ spring:
     enabled: true
     locations: classpath:db/migration
 
+smarthome:
+  mqtt:
+    broker-url: tcp://mosquitto:1883
+
 logging:
   level:
     org.hibernate.SQL: info

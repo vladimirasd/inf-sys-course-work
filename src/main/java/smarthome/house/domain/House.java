@@ -1,5 +1,8 @@
 package smarthome.house.domain;
 
+import lombok.Getter;
+
+@Getter
 public class House {
     private final Long id;
     private final String name;
@@ -9,17 +12,5 @@ public class House {
         this.id = id;
         this.name = name;
         this.userId = userId;
-    }
-
-    public Long getId() {
-        return id;
-    }
-
-    public String getName() {
-        return name;
-    }
-
-    public Long getUserId() {
-        return userId;
     }
 }
