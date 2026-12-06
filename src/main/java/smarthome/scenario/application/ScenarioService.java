@@ -10,31 +10,31 @@ import java.util.stream.Collectors;
 import java.util.Optional;
 import org.springframework.stereotype.Service;
 import smarthome.scenario.domain.Scenario;
+import smarthome.scenario.domain.ScenarioAction;
 
 @Service
 public class ScenarioService {
 
     ScenarioComputer scenarioComputer;
-    ScenarioJpaRepository scenarioJpaRepository;
+    ScenarioRepository scenarioRepository;
     SensorLogJpaRepository sensorLogJpaRepository;
     ScenarioLogJpaRepository scenarioLogJpaRepository;
 
-    public ScenarioService(ScenarioComputer scenarioComputer, ScenarioJpaRepository scenarioRepository, SensorLogJpaRepository sensorLogJpaRepository, ScenarioLogJpaRepository scenarioLogJpaRepository) {
+    public ScenarioService(ScenarioComputer scenarioComputer, ScenarioRepository scenarioRepository, SensorLogJpaRepository sensorLogJpaRepository, ScenarioLogJpaRepository scenarioLogJpaRepository) {
         this.scenarioComputer = scenarioComputer;
-        this.scenarioJpaRepository = scenarioRepository;
+        this.scenarioRepository = scenarioRepository;
         this.sensorLogJpaRepository = sensorLogJpaRepository;
         this.scenarioLogJpaRepository = scenarioLogJpaRepository;
     }
 
     public void executeScenario(Long scenarioId, Long userId) {
         
-        Optional<ScenarioJpaEntity> scenario = scenarioJpaRepository.findById(scenarioId);
+        Optional<Scenario> scenario = scenarioRepository.findById(scenarioId);
 
-        
         checkScenario(scenario, userId);
 
-        Map<String, Object> variables = scenario.get().getConditions().stream()
-                .flatMap((group) -> group.getConditionSensors().stream())
+        Map<String, Object> variables = scenario.get().getConditions()
+        .stream().flatMap((group) -> group.getConditionSensors().stream())
                 .collect(Collectors.toMap(
                         condition -> "v" + condition.getNum(),
                         condition -> sensorLogJpaRepository
@@ -80,13 +80,13 @@ public class ScenarioService {
         scenarioLogJpaRepository.save(log);
     }
 
-    public void checkScenario( Optional<ScenarioJpaEntity> scenario, Long userId){
+    public void checkScenario( Optional<Scenario> scenario, Long userId){
 
         if (scenario.isEmpty()) {
             throw new RuntimeException("Scenario not found");
         }
 
-        if (!scenario.get().getUser().getId().equals(userId)) {
+        if (!scenario.get().getUserId().equals(userId)) {
             throw new RuntimeException("Scenario does not belong to user");
         }
 
@@ -110,10 +110,17 @@ public class ScenarioService {
 
     }
 
-    public ScenarioJpaEntity createScenario(Scenario scenario, Long userId){
+    public ScenarioJpaEntity createScenario(ScenarioCondition condition, ScenarioAction action, List<Tag> tags, String description, String name, Long userId){
 
-        return null;
+        Scenario scenario = new Scenario();
+        scenario.setName(name);
+        scenario.setDescr(description);
+        scenario.setUserId(userId);
+        scenario.setConditions(Collections.singletonList(condition));
+        scenario.setActions(Collections.singletonList(action));
+        scenario.setTags(tags);
 
+        return scenarioJpaRepository.save(scenario);
     }
 
 

@@ -24,6 +24,7 @@ public class UserService {
 
     @Transactional(isolation = Isolation.REPEATABLE_READ)
     public boolean tryLogin(User user){
+
         Optional<User> existingUser = userRepo.findByName(user.getName());
 
         if (existingUser.isEmpty()) {
@@ -47,6 +48,7 @@ public class UserService {
 
         User hashedUser = new User(null, user.getName(), user.getEmail(),
                 user.getPhone(), hashService.hash(user.getPassword()));
+        
         userRepo.save(hashedUser);
 
         return true;
