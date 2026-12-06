@@ -7,6 +7,8 @@ COPY gradle ./gradle
 
 RUN gradle dependencies --no-daemon
 
+RUN apk add --no-cache nodejs npm
+
 COPY src ./src
 RUN gradle bootJar --no-daemon
 

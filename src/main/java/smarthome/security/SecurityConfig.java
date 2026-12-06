@@ -38,12 +38,22 @@ public class SecurityConfig {
         http.csrf(AbstractHttpConfigurer::disable)
                 .cors(cors -> cors.configurationSource(corsConfigurationSource()))
                 .authorizeHttpRequests(auth -> auth
-                        .requestMatchers(HttpMethod.POST,
-                                "/api/auth/register",
-                                "/api/auth/login",
-                                "/api/auth/refresh"
+                        .requestMatchers(HttpMethod.GET,
+                                "/",
+                                "/index.html",
+                                "/main.html",
+                                "/login.html",
+                                "/static/**",
+                                "/assets/**",
+                                "/favicon.ico",
+                                "/manifest.json",
+                                "/*.js",
+                                "/*.css",
+                                "/*.png",
+                                "/*.svg"
                         ).permitAll()
-                        .requestMatchers("/ws/**").permitAll()
+                        .requestMatchers("/api/auth/**").permitAll()
+                        .requestMatchers(HttpMethod.GET, "/{path:[^\\.]*}", "/**/{path:[^\\.]*}").permitAll()
                         .requestMatchers("/api/pairing/request",
                                 "/api/pairing/*/wait").permitAll()
                         .requestMatchers("/api/pairing/list", "/api/pairing/*/accept/*",

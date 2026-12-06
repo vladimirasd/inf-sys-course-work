@@ -42,8 +42,8 @@ public class UserService {
     public boolean tryRegister(User user) {
         Optional<User> existingUser = userRepo.findByName(user.getName());
 
-        if (existingUser.isEmpty()) {
-            throw new EntityNotFoundException("Пользователь не найден");
+        if (!existingUser.isEmpty()) {
+            throw new EntityNotFoundException("Пользователь не уникален найден");
         }
 
         User hashedUser = new User(null, user.getName(), user.getEmail(),

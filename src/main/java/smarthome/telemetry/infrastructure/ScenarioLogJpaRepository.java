@@ -7,5 +7,5 @@ import java.util.List;
 
 @Repository
 public interface ScenarioLogJpaRepository extends JpaRepository<ScenarioLogJpaEntity, Long> {
-    List<ScenarioLogJpaEntity> findAllByUser_Id(Long userId);
+    List<ScenarioLogJpaEntity> findAllByScenario_User_Id(Long userId);
 }

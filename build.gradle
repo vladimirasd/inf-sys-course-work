@@ -78,20 +78,17 @@ node {
 tasks.register('buildReact', com.github.gradle.node.npm.task.NpmTask) {
     dependsOn(tasks.npmInstall)
     args.set(['run', 'build'])
-
     inputs.dir("${project.projectDir}/src/main/react")
     inputs.file("${project.projectDir}/src/main/react/package.json")
-
-    outputs.dir("${project.projectDir}/src/main/react/build")
+    outputs.dir("${project.projectDir}/src/main/react/dist")
 }
 
 tasks.processResources {
     dependsOn(tasks.named('buildReact'))
-    from("${project.projectDir}/src/main/react/build") {
+    from("${project.projectDir}/src/main/react/dist") {
         into("static")
     }
 }
-
 tasks.named('test') {
     useJUnitPlatform()
 }
