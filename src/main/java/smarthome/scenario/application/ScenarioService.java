@@ -122,29 +122,23 @@ public class ScenarioService {
 
     }
 
-    public Scenario createScenario(String description, String name, Long userId, List<Tag> tags, String sensorExpression, List<ConditionSensor> conditionSensors, String actionExpression, List<ActionActuator>  actionActuators) {
+    public List<Scenario> readScenarios(Long scenarioId, Long userId){
 
-        Scenario scenario = new Scenario();
+        if(scenarioId != null){
+            Optional<Scenario> scenario = scenarioRepository.findById(scenarioId);
+            checkScenario(scenario, userId);
+            return List.of(scenario.get());
+        } else {
+            return scenarioRepository.findAll().stream()
+                    .filter(s -> s.getUserId().equals(userId))
+                    .collect(Collectors.toList());
+        }
 
-        scenario.setName(name);
-        scenario.setDescr(description);
+    }
+
+    public Scenario createScenario(Scenario scenario, Long userId){ {
+
         scenario.setUserId(userId);
-
-        ScenarioAction action = new ScenarioAction();
-        action.setCompiledExpression(actionExpression);
-        action.setActionActuators(actionActuators);
-
-        ScenarioCondition condition = new ScenarioCondition();
-        condition.setCompiledExpression(sensorExpression);
-        condition.setConditionSensors(conditionSensors);
-
-
-        scenario.setConditions(Collections.singletonList(condition));
-        scenario.setActions(Collections.singletonList(action));
-
-        scenario.setConditions(Collections.singletonList(condition));
-        scenario.setActions(Collections.singletonList(action));
-        scenario.setTags(tags);
 
         return scenarioRepository.save(scenario);
     }
@@ -172,6 +166,45 @@ public class ScenarioService {
         scenarioRepository.save(scenario.get());
 
     }
+
+    public List<Scenario> filterScenarios(List<Tag> tags, Long userId){
+
+        return scenarioRepository.findAll().stream()
+                .filter(s -> s.getUserId().equals(userId))
+                .filter(s -> tags == null || tags.isEmpty() || s.getTags().containsAll(tags))
+                .collect(Collectors.toList());
+
+    }
+
+    public void addTagToScenario(Long scenarioId, Long tagId, Long userId){
+
+        Optional<Scenario> scenario = scenarioRepository.findById(scenarioId);
+
+        checkScenario(scenario, userId);
+
+        Tag tag = new Tag();
+        tag.setId(tagId);
+
+        scenario.get().getTags().add(tag);
+
+        scenarioRepository.save(scenario.get());
+
+    }
+
+    public void deleteTagFromScenario(Long scenarioId, Long tagId, Long userId){
+
+        Optional<Scenario> scenario = scenarioRepository.findById(scenarioId);
+
+        checkScenario(scenario, userId);
+
+        scenario.get().getTags().removeIf(tag -> tag.getId().equals(tagId));
+
+        scenarioRepository.save(scenario.get());
+
+    }
+
+    
+
 
 
 

@@ -47,4 +47,14 @@ public class SensorContoller {
         
     }
 
+    @PostMapping("/api/sensors/add_tag")
+    public String addTagToSensor(Long sensorId, Long tagId, Long userId){
+        
+    }
+   
+    @PostMapping("/api/sensors/delete_tag")
+    public String deleteTagFromSensor(Long sensorId, Long tagId, Long userId){
+        
+    }
+
 }

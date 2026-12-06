@@ -47,4 +47,15 @@ public class ActuatorContoller {
         
     }
 
+    @PostMapping("/api/actuators/add_tag")
+    public String addTagToActuator(Long actuatorId, Long tagId, Long userId){
+        
+    }
+
+    @PostMapping("/api/actuators/delete_tag")
+    public String deleteTagFromActuator(Long actuatorId, Long tagId, Long userId){
+        
+    }
+
+
 }
