@@ -86,7 +86,11 @@ tasks.register('buildReact', com.github.gradle.node.npm.task.NpmTask) {
 }
 
 tasks.processResources {
-    dependsOn(tasks.named('buildReact'))
+    def needsFrontend = project.hasProperty('withFrontend')
+    if (needsFrontend) {
+        dependsOn(tasks.named('buildReact'))
+    }
+
     from("${project.projectDir}/src/main/react/build") {
         into("static")
     }

@@ -1,16 +1,8 @@
-package smarthome.rest;
+package smarthome.device.presentation;
 
 import org.springframework.web.bind.annotation.RestController;
-
-import jakarta.servlet.http.HttpServletResponse;
-
 import org.springframework.web.bind.annotation.PostMapping;
 import org.springframework.web.bind.annotation.RequestBody;
-import smarthome.user.application.UserService;
-import smarthome.user.domain.User;
-import smarthome.security.JWTService;
-import jakarta.servlet.http.Cookie;
-import smarthome.tag.application.TagService;
 import smarthome.tag.domain.Tag;
 import smarthome.device.domain.Sensor;
 import java.util.List;

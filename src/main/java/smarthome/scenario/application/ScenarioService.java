@@ -1,4 +1,6 @@
 package smarthome.scenario.application;
+
+import lombok.RequiredArgsConstructor;
 import smarthome.scenario.domain.ScenarioCondition;
 import smarthome.scenario.infrastructure.*;
 import smarthome.telemetry.infrastructure.SensorLogJpaRepository;
@@ -23,20 +25,14 @@ import smarthome.device.domain.Actuator;
 import smarthome.scenario.domain.ConditionSensor;
 import smarthome.scenario.domain.ActionActuator;
 import java.util.ArrayList;
+
 @Service
+@RequiredArgsConstructor
 public class ScenarioService {
 
     ScenarioComputer scenarioComputer;
     ScenarioRepository scenarioRepository;
-    SensorLogJpaRepository sensorLogJpaRepository;
     ScenarioLogRepository scenarioLogRepository;
-
-    public ScenarioService(ScenarioComputer scenarioComputer, ScenarioRepository scenarioRepository, SensorLogJpaRepository sensorLogJpaRepository, ScenarioLogRepository scenarioLogRepository) {
-        this.scenarioComputer = scenarioComputer;
-        this.scenarioRepository = scenarioRepository;
-        this.sensorLogJpaRepository = sensorLogJpaRepository;
-        this.scenarioLogRepository = scenarioLogRepository;
-    }
 
     public void executeScenario(Long scenarioId, Long userId) {
         
@@ -48,10 +44,7 @@ public class ScenarioService {
         .stream().flatMap((group) -> group.getConditionSensors().stream())
                 .collect(Collectors.toMap(
                         condition -> "v" + condition.getNum(),
-                        condition -> sensorLogJpaRepository
-                                .findBySensor_IdOrderByTimestampDesc(condition.getSensor().getId())
-                                .map(log -> log.getValue())
-                                .orElse(null),
+                        condition -> condition.getSensor().getValue(),
                         (a, b) -> b, 
                         HashMap::new 
                 ));

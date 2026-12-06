@@ -1,32 +1,22 @@
-package smarthome.rest;
+package smarthome.scenario.presentation;
 
 import org.springframework.web.bind.annotation.RestController;
-
-import jakarta.servlet.http.HttpServletResponse;
-
 import org.springframework.web.bind.annotation.PostMapping;
 import org.springframework.web.bind.annotation.RequestBody;
-import smarthome.user.application.UserService;
-import smarthome.user.domain.User;
-import smarthome.security.JWTService;
-import jakarta.servlet.http.Cookie;
-import smarthome.tag.application.TagService;
 import smarthome.tag.domain.Tag;
-import smarthome.device.domain.Actuator;
+
 import java.util.List;
 import smarthome.scenario.application.ScenarioService;
-import smarthome.scenario.domain.ActionActuator;
-import smarthome.scenario.domain.ConditionSensor;
 import smarthome.scenario.domain.Scenario;
 import smarthome.scenario.domain.ScenarioCondition;
 import smarthome.scenario.domain.ScenarioAction;
 
 @RestController
-public class ScenarioComtroller {
+public class ScenarioController {
 
     ScenarioService scenarioService;
 
-    public ScenarioComtroller(ScenarioService scenarioService) {
+    public ScenarioController(ScenarioService scenarioService) {
         this.scenarioService = scenarioService;
     }
 

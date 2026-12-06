@@ -2,20 +2,29 @@ package smarthome.mqtt.application;
 
 import com.fasterxml.jackson.annotation.JsonIgnoreProperties;
 import com.fasterxml.jackson.databind.ObjectMapper;
+import lombok.RequiredArgsConstructor;
 import org.springframework.integration.annotation.ServiceActivator;
 import org.springframework.integration.mqtt.support.MqttHeaders;
 import org.springframework.messaging.Message;
 import org.springframework.stereotype.Component;
+import smarthome.device.domain.Actuator;
+import smarthome.device.domain.Sensor;
+import smarthome.device.infrastructure.ActuatorRepository;
+import smarthome.device.infrastructure.SensorRepository;
+import smarthome.telemetry.domain.SensorLog;
+import smarthome.telemetry.infrastructure.SensorLogRepository;
+
+import java.math.BigDecimal;
+import java.time.Instant;
+import java.util.Optional;
 
 @Component
+@RequiredArgsConstructor
 public class MqttHandler {
-    private final ObjectMapper mapper = new ObjectMapper();
+    private final SensorRepository sensorRepository;
+    private final ActuatorRepository actuatorRepository;
 
-    @JsonIgnoreProperties(ignoreUnknown = true)
-    public record SensorData(Long sensorId, Double value, Long timestamp) {}
-
-    @JsonIgnoreProperties(ignoreUnknown = true)
-    public record DeviceStatus(Long deviceId, String status, Long timestamp) {}
+    private final SensorLogRepository sensorLogRepository;
 
     public record Topic(String username, Long houseId, String deviceType, String name, String kind) {
         public static Topic fromString(String mqtt_topic) {
@@ -33,15 +42,22 @@ public class MqttHandler {
         System.out.println("======================= SENSOR INPUT");
 
         Topic topic = Topic.fromString((String) m.getHeaders().get(MqttHeaders.RECEIVED_TOPIC));
-        String json = m.getPayload();
-
         try {
+            System.out.println(m.getPayload());
+
+            Optional<Sensor> sensor = sensorRepository.findByMqttTopicAndHouseId(topic.name(), topic.houseId());
+            if (sensor.isEmpty()) {
+                return;
+            }
+
             if (topic.kind().equals("data")) {
-                SensorData d = mapper.readValue(json, SensorData.class);
-                System.out.println(d);
+                BigDecimal d = new BigDecimal(m.getPayload());
+
+                sensor.get().setValue(d);
+                sensorLogRepository.save(new SensorLog(null, sensor.get(), Instant.now().toEpochMilli(), d));
             } else if (topic.kind().equals("status")) {
-                DeviceStatus s = mapper.readValue(json, DeviceStatus.class);
-                System.out.println(s);
+                String s = m.getPayload();
+                sensor.get().setOnline(s.equals("ONLINE"));
             }
         } catch (Exception ignored) { }
     }
@@ -56,8 +72,15 @@ public class MqttHandler {
         }
 
         try {
-            DeviceStatus s = mapper.readValue(m.getPayload(), DeviceStatus.class);
-            System.out.println(s);
+            System.out.println(m.getPayload());
+
+            Optional<Actuator> actuator = actuatorRepository.findByMqttTopicAndHouseId(topic.name(), topic.houseId());
+            if (actuator.isEmpty()) {
+                return;
+            }
+
+            String s = m.getPayload();
+            actuator.get().setOnline(s.equals("ONLINE"));
         } catch (Exception ignored) { }
     }
 }

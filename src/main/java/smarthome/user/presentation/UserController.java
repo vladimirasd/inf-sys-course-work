@@ -1,4 +1,4 @@
-package smarthome.rest;
+package smarthome.user.presentation;
 
 import org.springframework.web.bind.annotation.RestController;
 
