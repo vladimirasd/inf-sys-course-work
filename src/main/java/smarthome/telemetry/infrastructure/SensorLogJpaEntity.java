@@ -23,7 +23,7 @@ public class SensorLogJpaEntity {
     private SensorJpaEntity sensor;
 
     @Column(name = "date_and_time", nullable = false)
-    private Long dateAndTime;
+    private Long timestamp;
 
     @Column(name = "val", nullable = false, precision = 19, scale = 4)
     private BigDecimal value;

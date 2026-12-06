@@ -22,5 +22,5 @@ public class ScenarioLogJpaEntity {
     private ScenarioJpaEntity scenario;
 
     @Column(name = "date_and_time", nullable = false)
-    private Long dateAndTime;
+    private Long timestamp;
 }

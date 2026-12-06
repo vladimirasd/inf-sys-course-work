@@ -7,4 +7,3 @@ import smarthome.shared.util.BaseMapper;
 @Mapper(componentModel = "spring")
 public abstract class ScenarioActionMapper implements BaseMapper<ScenarioAction, ScenarioActionJpaEntity> {
 }
-

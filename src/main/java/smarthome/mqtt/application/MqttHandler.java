@@ -17,19 +17,21 @@ public class MqttHandler {
     @JsonIgnoreProperties(ignoreUnknown = true)
     public record DeviceStatus(Long deviceId, String status, Long timestamp) {}
 
-    public record Topic(String username, Long houseId, String name, String kind) {
+    public record Topic(String username, Long houseId, String deviceType, String name, String kind) {
         public static Topic fromString(String mqtt_topic) {
             if (mqtt_topic == null) {
                 throw new NullPointerException("MQTT topic не может быть null");
             }
 
             String[] p = mqtt_topic.split("/");
-            return new Topic(p[0], Long.parseLong(p[1]), p[3], p[4]);
+            return new Topic(p[0], Long.parseLong(p[1]), p[2], p[3], p[4]);
         }
     }
 
     @ServiceActivator(inputChannel = "sensorChannel")
     public void onSensor(Message<String> m) {
+        System.out.println("======================= SENSOR INPUT");
+
         Topic topic = Topic.fromString((String) m.getHeaders().get(MqttHeaders.RECEIVED_TOPIC));
         String json = m.getPayload();
 
@@ -46,6 +48,8 @@ public class MqttHandler {
 
     @ServiceActivator(inputChannel = "actuatorChannel")
     public void onActuator(Message<String> m) {
+        System.out.println("======================= ACTUATOR INPUT");
+
         Topic topic = Topic.fromString((String) m.getHeaders().get(MqttHeaders.RECEIVED_TOPIC));
         if (!topic.kind().equals("status")) {
             return;

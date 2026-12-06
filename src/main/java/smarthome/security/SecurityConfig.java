@@ -43,20 +43,19 @@ public class SecurityConfig {
                                 "/api/auth/login",
                                 "/api/auth/refresh"
                         ).permitAll()
+                        .requestMatchers("/ws/**").permitAll()
+                        .requestMatchers("/api/pairing/request",
+                                "/api/pairing/*/wait").permitAll()
+                        .requestMatchers("/api/pairing/list", "/api/pairing/*/accept/*",
+                                "/api/pairing/*/decline").hasRole("USER")
                         .requestMatchers("/api/password-reset/**").permitAll()
-                        .requestMatchers("/api/device/auth/**").permitAll()
                         .requestMatchers("/api/mqtt/**").permitAll()
-                        .requestMatchers("/actuator/health", "/actuator/info").permitAll()
-                        .requestMatchers("/error").permitAll()
-                        .requestMatchers("/api/device-telemetry/**").hasRole("DEVICE")
                         .requestMatchers("/api/users/**").authenticated()
                         .requestMatchers("/api/houses/**").hasRole("USER")
                         .requestMatchers("/api/scenarios/**").hasRole("USER")
                         .requestMatchers("/api/tags/**").hasRole("USER")
-                        .requestMatchers("/api/devices/**").hasRole("USER")
                         .requestMatchers("/api/sensors/**").hasRole("USER")
                         .requestMatchers("/api/actuators/**").hasRole("USER")
-                        .requestMatchers("/api/diagram/**").hasRole("USER")
                         .requestMatchers("/api/telemetry/**").hasRole("USER")
                         .anyRequest().authenticated()
                 )
