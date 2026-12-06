@@ -13,4 +13,8 @@ public class House {
         this.name = name;
         this.userId = userId;
     }
+
+    public boolean isOwnedBy(Long userId) {
+        return this.userId.equals(userId);
+    }
 }
