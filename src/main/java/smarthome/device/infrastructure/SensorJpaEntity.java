@@ -40,4 +40,5 @@ public class SensorJpaEntity {
             inverseJoinColumns = @JoinColumn(name = "tag_id")
     )
     private Set<TagJpaEntity> tags = new HashSet<>();
+    
 }
