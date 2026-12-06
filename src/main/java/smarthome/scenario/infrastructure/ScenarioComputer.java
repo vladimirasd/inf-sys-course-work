@@ -6,10 +6,10 @@ import com.ezylang.evalex.data.EvaluationValue;
 import com.ezylang.evalex.Expression;
 import com.ezylang.evalex.data.EvaluationValue;
 
-public class ScenarioExecuter {
+public class ScenarioComputer {
 
 
-    public boolean execute(String formula, Map<String, Object> variables){
+    public boolean compute(String formula, Map<String, Object> variables){
 
         Expression expr = new Expression(formula);
 
@@ -22,7 +22,7 @@ public class ScenarioExecuter {
 
         }catch(Exception e){
 
-            System.out.println("Parse/execute problem");
+            System.out.println("Parse/compute problem");
             result = EvaluationValue.FALSE;
 
         }

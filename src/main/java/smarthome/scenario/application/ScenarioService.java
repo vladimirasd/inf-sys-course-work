@@ -2,35 +2,36 @@ package smarthome.scenario.application;
 import smarthome.scenario.domain.ScenarioCondition;
 import smarthome.scenario.infrastructure.*;
 import smarthome.telemetry.infrastructure.SensorLogJpaRepository;
-
+import smarthome.telemetry.infrastructure.ScenarioLogJpaRepository;
+import smarthome.telemetry.infrastructure.ScenarioLogJpaEntity;
 import java.util.HashMap;
 import java.util.Map;
 import java.util.stream.Collectors;
 import java.util.Optional;
+import org.springframework.stereotype.Service;
+import smarthome.scenario.domain.Scenario;
+
+@Service
 public class ScenarioService {
 
-    ScenarioExecuter scenarioExecuter;;
-    ScenarioJpaRepository scenarioJpaRepository;;
-    SensorLogJpaRepository sensorLogJpaRepository;;
+    ScenarioComputer scenarioComputer;
+    ScenarioJpaRepository scenarioJpaRepository;
+    SensorLogJpaRepository sensorLogJpaRepository;
+    ScenarioLogJpaRepository scenarioLogJpaRepository;
 
-    public ScenarioService(ScenarioExecuter scenarioExecuter, ScenarioJpaRepository scenarioRepository, SensorLogJpaRepository sensorLogJpaRepository) {
-        this.scenarioExecuter = scenarioExecuter;
+    public ScenarioService(ScenarioComputer scenarioComputer, ScenarioJpaRepository scenarioRepository, SensorLogJpaRepository sensorLogJpaRepository, ScenarioLogJpaRepository scenarioLogJpaRepository) {
+        this.scenarioComputer = scenarioComputer;
         this.scenarioJpaRepository = scenarioRepository;
         this.sensorLogJpaRepository = sensorLogJpaRepository;
+        this.scenarioLogJpaRepository = scenarioLogJpaRepository;
     }
 
     public void executeScenario(Long scenarioId, Long userId) {
         
         Optional<ScenarioJpaEntity> scenario = scenarioJpaRepository.findById(scenarioId);
 
-        if (scenario.isEmpty()) {
-            throw new RuntimeException("Scenario not found");
         
-        }
-
-        if (!scenario.get().getUser().getId().equals(userId)) {
-            throw new RuntimeException("Scenario does not belong to user");
-        }
+        checkScenario(scenario, userId);
 
         Map<String, Object> variables = scenario.get().getConditions().stream()
                 .flatMap((group) -> group.getConditionSensors().stream())
@@ -48,11 +49,74 @@ public class ScenarioService {
         .map(condition -> condition.getCompiledExpression())
         .collect(Collectors.joining(" && "));
 
-        boolean result = scenarioExecuter.execute(expression, variables);
+        boolean result = scenarioComputer.compute(expression, variables);
 
         if(result){
             
-            // Сделать лог и выполнить действия
+            
+
+            logScenarioExecution(scenarioId, userId);
+
         }
     }
+
+    public void forceExecuteScenario(Long scenarioId, Long userId){
+
+        Optional<ScenarioJpaEntity> scenario = scenarioJpaRepository.findById(scenarioId);
+
+        checkScenario(scenario, userId);
+
+        logScenarioExecution(scenarioId, userId);
+
+    }
+
+    public void logScenarioExecution(Long scenarioId, Long userId){
+
+        ScenarioLogJpaEntity log = new ScenarioLogJpaEntity();
+
+        Optional<ScenarioJpaEntity> scenario = scenarioJpaRepository.findById(scenarioId);
+        checkScenario(scenario, userId);
+        log.setScenario(scenario.get());
+        scenarioLogJpaRepository.save(log);
+    }
+
+    public void checkScenario( Optional<ScenarioJpaEntity> scenario, Long userId){
+
+        if (scenario.isEmpty()) {
+            throw new RuntimeException("Scenario not found");
+        }
+
+        if (!scenario.get().getUser().getId().equals(userId)) {
+            throw new RuntimeException("Scenario does not belong to user");
+        }
+
+    }
+
+    public void deleteScenario(Long scenarioId, Long userId){
+
+        Optional<ScenarioJpaEntity> scenario = scenarioJpaRepository.findById(scenarioId);
+
+        checkScenario(scenario, userId);
+
+        scenarioJpaRepository.delete(scenario.get());
+
+    }
+
+    public void updateScenario(ScenarioJpaEntity scenario, Long userId){
+
+        checkScenario(Optional.of(scenario), userId);
+
+        scenarioJpaRepository.save(scenario);
+
+    }
+
+    public ScenarioJpaEntity createScenario(Scenario scenario, Long userId){
+
+        return null;
+
+    }
+
+
+
+
 }
