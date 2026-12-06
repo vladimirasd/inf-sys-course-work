@@ -23,37 +23,37 @@ public class SensorContoller {
     }
 
     @PostMapping ("/api/sensors/create")
-    public String createSensor(@RequestBody Sensor sensor, Long userId){
+    public void createSensor(@RequestBody Sensor sensor, Long userId){
         
     }
 
     @PostMapping ("/api/sensors/read")
-    public String readSensor(Long sensorId, Long userId){
+    public List<Sensor> readSensor(Long sensorId, Long userId){
         
     }
 
     @PostMapping ("/api/sensors/update")
-    public String updateSensor(@RequestBody Sensor sensor, Long userId){
+    public void updateSensor(@RequestBody Sensor sensor, Long userId){
         
     }
 
     @PostMapping ("/api/sensors/delete")
-    public String deleteSensor(Long sensorId, Long userId){
+    public void deleteSensor(Long sensorId, Long userId){
         
     }
 
     @PostMapping ("/api/sensors/filter")
-    public String filterSensors(@RequestBody Sensor sensor, List<Tag> tags, Long userId){
+    public List<Sensor> filterSensors(@RequestBody Sensor sensor, List<Tag> tags, Long userId){
         
     }
 
     @PostMapping("/api/sensors/add_tag")
-    public String addTagToSensor(Long sensorId, Long tagId, Long userId){
+    public void addTagToSensor(Long sensorId, Long tagId, Long userId){
         
     }
    
     @PostMapping("/api/sensors/delete_tag")
-    public String deleteTagFromSensor(Long sensorId, Long tagId, Long userId){
+    public void deleteTagFromSensor(Long sensorId, Long tagId, Long userId){
         
     }
 

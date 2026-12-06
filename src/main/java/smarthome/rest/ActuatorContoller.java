@@ -23,37 +23,37 @@ public class ActuatorContoller {
     }
 
     @PostMapping ("/api/actuators/create")
-    public String createActuator(@RequestBody Actuator actuator, Long userId){
+    public void createActuator(@RequestBody Actuator actuator, Long userId){
         
     }
 
     @PostMapping ("/api/actuators/read")
-    public String readActuator(Long actuatorId, Long userId){
+    public List<Actuator> readActuator(Long actuatorId, Long userId){
         
     }
 
     @PostMapping ("/api/actuators/update")
-    public String updateActuator(@RequestBody Actuator actuator, Long userId){
+    public void updateActuator(@RequestBody Actuator actuator, Long userId){
         
     }
 
     @PostMapping ("/api/actuators/delete")
-    public String deleteActuator(Long actuatorId, Long userId){
+    public void deleteActuator(Long actuatorId, Long userId){
         
     }
 
     @PostMapping ("/api/actuators/filter")
-    public String filterActuators(@RequestBody Actuator actuator, List<Tag> tags, Long userId){
+    public List<Actuator> filterActuators(@RequestBody Actuator actuator, List<Tag> tags, Long userId){
         
     }
 
     @PostMapping("/api/actuators/add_tag")
-    public String addTagToActuator(Long actuatorId, Long tagId, Long userId){
+    public void addTagToActuator(Long actuatorId, Long tagId, Long userId){
         
     }
 
     @PostMapping("/api/actuators/delete_tag")
-    public String deleteTagFromActuator(Long actuatorId, Long tagId, Long userId){
+    public void deleteTagFromActuator(Long actuatorId, Long tagId, Long userId){
         
     }
 

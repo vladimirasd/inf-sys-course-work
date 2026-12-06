@@ -71,7 +71,7 @@ public class ScenarioService {
         }
     }
 
-    public void forceExecuteScenario(Long scenarioId, Long userId){
+    public void forceScenario(Long scenarioId, Long userId){
 
         Optional<Scenario> scenario = scenarioRepository.findById(scenarioId);
 
@@ -203,7 +203,7 @@ public class ScenarioService {
 
     }
 
-    
+
 
 
 

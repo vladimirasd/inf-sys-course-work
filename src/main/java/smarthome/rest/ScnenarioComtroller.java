@@ -76,5 +76,10 @@ public class ScnenarioComtroller {
         scenarioService.addActionToScenario(scenarioId, actionActuator, userId);
     }   
 
+    @PostMapping ("/api/scenarios/forse")
+    public void forceScenario(@RequestBody Long scenarioId, Long userId){
+        scenarioService.forceScenario(scenarioId, userId);
+    }
+
 
 }
