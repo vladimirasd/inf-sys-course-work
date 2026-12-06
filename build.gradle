@@ -66,6 +66,9 @@ dependencies {
 
     //Парсер сценариев 
     implementation 'com.ezylang:EvalEx:3.7.0'
+
+    compileOnly 'org.projectlombok:lombok:1.18.34'
+    annotationProcessor 'org.projectlombok:lombok:1.18.34'
     
 }
 
