@@ -29,7 +29,7 @@ public class SensorContoller {
 
     @PostMapping ("/api/sensors/read")
     public List<Sensor> readSensor(Long sensorId, Long userId){
-        
+        return List.of();
     }
 
     @PostMapping ("/api/sensors/update")
@@ -44,7 +44,7 @@ public class SensorContoller {
 
     @PostMapping ("/api/sensors/filter")
     public List<Sensor> filterSensors(@RequestBody Sensor sensor, List<Tag> tags, Long userId){
-        
+        return List.of();
     }
 
     @PostMapping("/api/sensors/add_tag")

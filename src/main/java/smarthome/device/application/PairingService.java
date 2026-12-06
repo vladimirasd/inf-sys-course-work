@@ -71,13 +71,13 @@ public class PairingService {
 
             String jwt;
             if ("sensor".equals(p.deviceType())) {
-                sensorRepository.save(
-                        new Sensor(null, p.deviceName(), p.deviceTopic(), houseId));
                 jwt = jwtService.generateSensorToken(username, houseId, p.deviceTopic());
+                sensorRepository.save(
+                        new Sensor(null, p.deviceName(), jwt, p.deviceTopic(), houseId));
             } else {
-                actuatorRepository.save(
-                        new Actuator(null, p.deviceName(), p.deviceTopic(), houseId));
                 jwt = jwtService.generateActuatorToken(username, houseId, p.deviceTopic());
+                actuatorRepository.save(
+                        new Actuator(null, p.deviceName(), jwt, p.deviceTopic(), houseId));
             }
 
             p.future().complete(PairingResult.accepted(jwtService.getUsernameFromToken(jwt), jwt));

@@ -29,7 +29,7 @@ public class ActuatorContoller {
 
     @PostMapping ("/api/actuators/read")
     public List<Actuator> readActuator(Long actuatorId, Long userId){
-        
+        return List.of();
     }
 
     @PostMapping ("/api/actuators/update")
@@ -44,7 +44,7 @@ public class ActuatorContoller {
 
     @PostMapping ("/api/actuators/filter")
     public List<Actuator> filterActuators(@RequestBody Actuator actuator, List<Tag> tags, Long userId){
-        
+        return List.of();
     }
 
     @PostMapping("/api/actuators/add_tag")

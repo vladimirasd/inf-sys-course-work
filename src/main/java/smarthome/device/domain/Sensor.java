@@ -5,6 +5,7 @@ import smarthome.house.domain.House;
 
 @Getter @Setter
 @NoArgsConstructor
+@AllArgsConstructor
 @EqualsAndHashCode(of = "id")
 public class Sensor {
 
@@ -16,7 +17,5 @@ public class Sensor {
 
     private String mqttTopic;
 
-    private House house;
-
-    private String token;
+    private Long houseId;
 }

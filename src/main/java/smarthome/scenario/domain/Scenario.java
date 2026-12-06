@@ -16,8 +16,6 @@ import smarthome.tag.domain.Tag;
 public class Scenario{
     private Long id;
 
-    private Long id;
-
     private String name;
 
     private String descr;
