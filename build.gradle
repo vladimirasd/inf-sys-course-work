@@ -2,6 +2,7 @@ plugins {
     id 'java'
     id 'org.springframework.boot' version '4.1.1'
     id 'io.spring.dependency-management' version '1.1.7'
+    id 'com.github.node-gradle.node' version '7.1.0'
 }
 
 group = 'smarthome'
@@ -68,12 +69,36 @@ dependencies {
     
 }
 
+node {
+    version.set("20.18.0")
+    download.set(true)
+    nodeProjectDir.set(file("${project.projectDir}/src/main/react"))
+}
+
+tasks.register('buildReact', com.github.gradle.node.npm.task.NpmTask) {
+    dependsOn(tasks.npmInstall)
+    args.set(['run', 'build'])
+
+    inputs.dir("${project.projectDir}/src/main/react")
+    inputs.file("${project.projectDir}/src/main/react/package.json")
+
+    outputs.dir("${project.projectDir}/src/main/react/build")
+}
+
+tasks.processResources {
+    dependsOn(tasks.named('buildReact'))
+    from("${project.projectDir}/src/main/react/build") {
+        into("static")
+    }
+}
+
 tasks.named('test') {
     useJUnitPlatform()
 }
 
 // Настройка компилятора для MapStruct + Lombok
 tasks.withType(JavaCompile) {
+    
     options.compilerArgs += [
         '-Amapstruct.defaultComponentModel=spring',
         '-Amapstruct.unmappedTargetPolicy=IGNORE'

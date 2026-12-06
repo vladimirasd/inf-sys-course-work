@@ -136,7 +136,6 @@ public class ScenarioService {
 
     }
 
-
     public Scenario createScenario(Scenario scenario, Long userId) {
 
         scenario.setUserId(userId);

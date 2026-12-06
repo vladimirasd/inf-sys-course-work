@@ -22,11 +22,11 @@ import smarthome.scenario.domain.ScenarioCondition;
 import smarthome.scenario.domain.ScenarioAction;
 
 @RestController
-public class ScnenarioComtroller {
+public class ScenarioComtroller {
 
     ScenarioService scenarioService;
 
-    public ScnenarioComtroller(ScenarioService scenarioService) {
+    public ScenarioComtroller(ScenarioService scenarioService) {
         this.scenarioService = scenarioService;
     }
 
