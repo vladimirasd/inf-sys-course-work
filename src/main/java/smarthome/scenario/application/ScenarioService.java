@@ -136,12 +136,14 @@ public class ScenarioService {
 
     }
 
-    public Scenario createScenario(Scenario scenario, Long userId){ {
+
+    public Scenario createScenario(Scenario scenario, Long userId) {
 
         scenario.setUserId(userId);
 
         return scenarioRepository.save(scenario);
     }
+
 
     public void addConditionToScenario(Long scenarioId, ScenarioCondition condition, Long userId){
 
