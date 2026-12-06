@@ -4,6 +4,11 @@ import smarthome.scenario.infrastructure.*;
 import smarthome.telemetry.infrastructure.SensorLogJpaRepository;
 import smarthome.telemetry.infrastructure.ScenarioLogJpaRepository;
 import smarthome.telemetry.infrastructure.ScenarioLogJpaEntity;
+import smarthome.telemetry.infrastructure.ScenarioLogMapper;
+import smarthome.telemetry.infrastructure.ScenarioLogRepository;
+import smarthome.telemetry.domain.ScenarioLog;
+
+import java.util.Collections;
 import java.util.HashMap;
 import java.util.Map;
 import java.util.stream.Collectors;
@@ -11,20 +16,26 @@ import java.util.Optional;
 import org.springframework.stereotype.Service;
 import smarthome.scenario.domain.Scenario;
 import smarthome.scenario.domain.ScenarioAction;
-
+import smarthome.tag.domain.Tag;
+import java.util.List;
+import smarthome.device.domain.Sensor;
+import smarthome.device.domain.Actuator;
+import smarthome.scenario.domain.ConditionSensor;
+import smarthome.scenario.domain.ActionActuator;
+import java.util.ArrayList;
 @Service
 public class ScenarioService {
 
     ScenarioComputer scenarioComputer;
     ScenarioRepository scenarioRepository;
     SensorLogJpaRepository sensorLogJpaRepository;
-    ScenarioLogJpaRepository scenarioLogJpaRepository;
+    ScenarioLogRepository scenarioLogRepository;
 
-    public ScenarioService(ScenarioComputer scenarioComputer, ScenarioRepository scenarioRepository, SensorLogJpaRepository sensorLogJpaRepository, ScenarioLogJpaRepository scenarioLogJpaRepository) {
+    public ScenarioService(ScenarioComputer scenarioComputer, ScenarioRepository scenarioRepository, SensorLogJpaRepository sensorLogJpaRepository, ScenarioLogRepository scenarioLogRepository) {
         this.scenarioComputer = scenarioComputer;
         this.scenarioRepository = scenarioRepository;
         this.sensorLogJpaRepository = sensorLogJpaRepository;
-        this.scenarioLogJpaRepository = scenarioLogJpaRepository;
+        this.scenarioLogRepository = scenarioLogRepository;
     }
 
     public void executeScenario(Long scenarioId, Long userId) {
@@ -62,7 +73,7 @@ public class ScenarioService {
 
     public void forceExecuteScenario(Long scenarioId, Long userId){
 
-        Optional<ScenarioJpaEntity> scenario = scenarioJpaRepository.findById(scenarioId);
+        Optional<Scenario> scenario = scenarioRepository.findById(scenarioId);
 
         checkScenario(scenario, userId);
 
@@ -72,12 +83,13 @@ public class ScenarioService {
 
     public void logScenarioExecution(Long scenarioId, Long userId){
 
-        ScenarioLogJpaEntity log = new ScenarioLogJpaEntity();
+        ScenarioLog log = new ScenarioLog();
 
-        Optional<ScenarioJpaEntity> scenario = scenarioJpaRepository.findById(scenarioId);
+        Optional<Scenario> scenario = scenarioRepository.findById(scenarioId);
         checkScenario(scenario, userId);
         log.setScenario(scenario.get());
-        scenarioLogJpaRepository.save(log);
+        scenarioLogRepository.save(log);
+
     }
 
     public void checkScenario( Optional<Scenario> scenario, Long userId){
@@ -94,33 +106,71 @@ public class ScenarioService {
 
     public void deleteScenario(Long scenarioId, Long userId){
 
-        Optional<ScenarioJpaEntity> scenario = scenarioJpaRepository.findById(scenarioId);
+        Optional<Scenario> scenario = scenarioRepository.findById(scenarioId);
 
         checkScenario(scenario, userId);
 
-        scenarioJpaRepository.delete(scenario.get());
+        scenarioRepository.delete(scenario.get());
 
     }
 
-    public void updateScenario(ScenarioJpaEntity scenario, Long userId){
+    public void updateScenario(Scenario scenario, Long userId){
 
         checkScenario(Optional.of(scenario), userId);
 
-        scenarioJpaRepository.save(scenario);
+        scenarioRepository.save(scenario);
 
     }
 
-    public ScenarioJpaEntity createScenario(ScenarioCondition condition, ScenarioAction action, List<Tag> tags, String description, String name, Long userId){
+    public Scenario createScenario(String description, String name, Long userId, List<Tag> tags, String sensorExpression, List<ConditionSensor> conditionSensors, String actionExpression, List<ActionActuator>  actionActuators) {
 
         Scenario scenario = new Scenario();
+
         scenario.setName(name);
         scenario.setDescr(description);
         scenario.setUserId(userId);
+
+        ScenarioAction action = new ScenarioAction();
+        action.setCompiledExpression(actionExpression);
+        action.setActionActuators(actionActuators);
+
+        ScenarioCondition condition = new ScenarioCondition();
+        condition.setCompiledExpression(sensorExpression);
+        condition.setConditionSensors(conditionSensors);
+
+
+        scenario.setConditions(Collections.singletonList(condition));
+        scenario.setActions(Collections.singletonList(action));
+
         scenario.setConditions(Collections.singletonList(condition));
         scenario.setActions(Collections.singletonList(action));
         scenario.setTags(tags);
 
-        return scenarioJpaRepository.save(scenario);
+        return scenarioRepository.save(scenario);
+    }
+
+    public void addConditionToScenario(Long scenarioId, ScenarioCondition condition, Long userId){
+
+        Optional<Scenario> scenario = scenarioRepository.findById(scenarioId);
+
+        checkScenario(scenario, userId);
+
+        scenario.get().getConditions().add(condition);
+
+        scenarioRepository.save(scenario.get());
+
+    }
+
+    public void addActionToScenario(Long scenarioId, ScenarioAction action, Long userId){
+
+        Optional<Scenario> scenario = scenarioRepository.findById(scenarioId);
+
+        checkScenario(scenario, userId);
+
+        scenario.get().getActions().add(action);
+
+        scenarioRepository.save(scenario.get());
+
     }
 
 

@@ -15,6 +15,8 @@ import smarthome.tag.domain.Tag;
 @EqualsAndHashCode(of = "id")
 public class Scenario{
 
+    private Long id;
+
     private String name;
 
     private String descr;

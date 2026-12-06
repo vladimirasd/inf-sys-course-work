@@ -11,4 +11,8 @@ public class ScenarioRepository extends BaseRepository<Scenario, ScenarioJpaEnti
     public ScenarioRepository(ScenarioMapper mapper, ScenarioJpaRepository jpaRepository) {
         super(mapper, jpaRepository);
     }
+
+    public void delete(Scenario scenario){
+        jpaRepo.deleteById(scenario.getId());
+    }
 }

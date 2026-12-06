@@ -23,7 +23,7 @@ public class UserController {
         this.jwtService = jwtService;
     }
 
-    @PostMapping("/api/users/login")
+    @PostMapping("/api/auth/login")
     public void login(@RequestBody User user, HttpServletResponse response){
 
         if(userService.tryLogin(user)){
@@ -41,7 +41,7 @@ public class UserController {
 
     }
 
-    @PostMapping("/api/users/register")
+    @PostMapping("/api/auth/register")
     public void register(@RequestBody User user, HttpServletResponse response){
 
         if(userService.tryRegister(user)){

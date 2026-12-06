@@ -15,4 +15,11 @@ import smarthome.tag.domain.Tag;
 @EqualsAndHashCode(of = "id")
 public class ScenarioAction {
 
+    private Long id;
+
+    private String compiledExpression;
+
+    private Scenario scenario;
+
+    private List<ActionActuator> actionActuators = new ArrayList<>();
 }
