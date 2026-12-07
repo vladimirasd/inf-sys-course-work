@@ -86,8 +86,9 @@ export interface SensorNode   { kind: 'sensor';    id: string; sensor: Sensor;  
 export interface ActuatorNode { kind: 'actuator';  id: string; actuator: Actuator;         x: number; y: number; }
 export interface OperationNode{ kind: 'operation'; id: string; operation: OperationDef;    x: number; y: number; }
 export interface ConstNode    { kind: 'const';     id: string; value: number; raw: string; x: number; y: number; }
+export interface TextNode     { kind: 'text';      id: string; value: string;              x: number; y: number; }
 
-export type GraphNode = SensorNode | ActuatorNode | OperationNode | ConstNode;
+export type GraphNode = SensorNode | ActuatorNode | OperationNode | ConstNode | TextNode;
 export interface Edge { id: string; from: string; to: string; inputIndex: number; }
 
 let idCounter = 0;
@@ -147,20 +148,19 @@ export function graphToScenario(
     edges.find((e) => e.to === id && e.inputIndex === idx);
 
   const actuatorNodes = nodes.filter((n): n is ActuatorNode => n.kind === 'actuator');
-  const activeActuators = actuatorNodes.filter(a => edges.some(e => e.to === a.id));
+  const activeActuators = actuatorNodes.filter(a => edges.some(e => e.to === a.id && e.inputIndex === 0));
 
   const conditionRoots = new Set<string>();
   for (const a of activeActuators) {
-    for (const e of edges.filter(ed => ed.to === a.id)) {
-      conditionRoots.add(e.from);
-    }
+    const e = edges.find(ed => ed.to === a.id && ed.inputIndex === 0);
+    if (e) conditionRoots.add(e.from);
   }
 
   const sensorNum = buildSensorNumMap(nodes, edges);
   const visited = new Set<string>();
 
   const compile = (nodeId: string): string => {
-    if (visited.has(nodeId)) return '/* cycle */';
+    if (visited.has(nodeId)) return 'NULL';
     visited.add(nodeId);
     const n = getNode(nodeId);
     if (!n) return 'NULL';
@@ -173,6 +173,8 @@ export function graphToScenario(
       result = String(n.value);
     } else if (n.kind === 'actuator') {
       result = 'NULL';
+    } else if (n.kind === 'text') {
+      result = n.value;
     } else {
       const args = Array.from({ length: n.operation.inputs }, (_, i) => {
         const e = inEdge(nodeId, i);
@@ -202,7 +204,7 @@ export function graphToScenario(
 
   const conditionExprs = Array.from(conditionRoots)
     .map(id => compile(id))
-    .filter(s => s && s !== 'NULL' && s !== '/* cycle */');
+    .filter(s => s && s !== 'NULL');
 
   const compiledCondition = conditionExprs.length === 0
     ? ''
@@ -222,8 +224,24 @@ export function graphToScenario(
   const actionActuators: ActionActuator[] = activeActuators.map((a, i) => ({
     id: a.actuator.id,
     actuator: a.actuator,
-    num: i,
+    num: i + 1,
   }));
+
+  // Формируем compiledExpression для Action "1:val 2:val"
+  const actionParts: string[] = [];
+  activeActuators.forEach((a, i) => {
+    const num = i + 1;
+    const e = edges.find(ed => ed.to === a.id && ed.inputIndex === 1);
+    let payloadVal = '';
+    
+    if (e) {
+      payloadVal = compile(e.from);
+    }
+    
+    actionParts.push(`${num}:${payloadVal || '0'}`);
+  });
+
+  const compiledAction = actionParts.join(' ');
 
   return {
     id: opts.scenarioId ?? 0,
@@ -234,7 +252,7 @@ export function graphToScenario(
       ? [{ id: 0, compiledExpression: compiledCondition, conditionSensors }]
       : [],
     actions: actionActuators.length
-      ? [{ id: 0, compiledExpression: '', actionActuators }]
+      ? [{ id: 0, compiledExpression: compiledAction, actionActuators }]
       : [],
     tags: scenarioTags,
   };
@@ -264,6 +282,7 @@ export default function FlowBuilder({
   const [dragging, setDragging] = useState<{ id: string; offsetX: number; offsetY: number } | null>(null);
   const [connecting, setConnecting] = useState<{ from: string; mouseX: number; mouseY: number } | null>(null);
   const [newNumber, setNewNumber] = useState('0');
+  const [newText, setNewText] = useState('');
   const canvasRef = useRef<HTMLDivElement>(null);
 
   // Фильтр и теги
@@ -292,19 +311,26 @@ export default function FlowBuilder({
 
   const getNode = useCallback((id: string) => nodes.find((n) => n.id === id), [nodes]);
 
-  const addNode = (type: 'sensor' | 'actuator' | 'operation' | 'const', payload: any, x: number, y: number) => {
+  const addNode = (type: 'sensor' | 'actuator' | 'operation' | 'const' | 'text', payload: any, x: number, y: number) => {
     if (type === 'sensor') setNodes((p) => [...p, { kind: 'sensor', id: nextId(), sensor: payload, x, y }]);
     else if (type === 'actuator') setNodes((p) => [...p, { kind: 'actuator', id: nextId(), actuator: payload, x, y }]);
     else if (type === 'const') {
       const raw = typeof payload === 'string' ? payload : String(payload);
       const num = parseFloat(raw);
       setNodes((p) => [...p, { kind: 'const', id: nextId(), value: isNaN(num) ? 0 : num, raw, x, y }]);
+    } else if (type === 'text') {
+      setNodes((p) => [...p, { kind: 'text', id: nextId(), value: String(payload), x, y }]);
     } else setNodes((p) => [...p, { kind: 'operation', id: nextId(), operation: payload, x, y }]);
   };
 
   const addNumberNode = () => {
     const rect = canvasRef.current!.getBoundingClientRect();
     addNode('const', newNumber, rect.width / 2 - 80, rect.height / 2 - 30);
+  };
+
+  const addTextNode = () => {
+    const rect = canvasRef.current!.getBoundingClientRect();
+    addNode('text', newText || 'text', rect.width / 2 - 80, rect.height / 2 + 30);
   };
 
   const onPaletteDragStart = (e: React.DragEvent, type: string, payload: any) => {
@@ -339,7 +365,11 @@ export default function FlowBuilder({
   const onCanvasMouseUp = () => { setDragging(null); if (connecting) setConnecting(null); };
 
   const outputPos = (n: GraphNode) => ({ x: n.x + 160, y: n.y + 30 });
-  const inputPos  = (n: GraphNode, i: number) => {
+  
+  const inputPos = (n: GraphNode, i: number) => {
+    if (n.kind === 'actuator') {
+      return { x: n.x, y: n.y + (i === 0 ? 25 : 55) };
+    }
     const total = n.kind === 'operation' ? n.operation.inputs : 1;
     const spacing = 60 / (total + 1);
     return { x: n.x, y: n.y + 15 + spacing * (i + 1) };
@@ -371,6 +401,10 @@ export default function FlowBuilder({
     const v = parseFloat(raw);
     setNodes((p) => p.map((n) => n.id === id && n.kind === 'const'
       ? { ...n, raw, value: isNaN(v) ? 0 : v } : n));
+  };
+
+  const updateTextValue = (id: string, val: string) => {
+    setNodes((p) => p.map((n) => n.id === id && n.kind === 'text' ? { ...n, value: val } : n));
   };
 
   const scenario = useMemo(
@@ -420,8 +454,6 @@ export default function FlowBuilder({
 
   return (
     <div style={{ display: 'flex', flexDirection: 'column', height: '100vh' }}>
-      
-      {/* Основная рабочая область */}
       <div className="flow-builder" style={{ flex: 1 }}>
         
         {/* ===== Left palette ===== */}
@@ -449,11 +481,9 @@ export default function FlowBuilder({
                   <span className={`dot ${s.online ? 'online' : 'offline'}`} />
                   <div className="item-info">
                     <div className="item-name">{s.name}</div>
-                    <div className="item-meta">house : {s.houseId}</div>
                   </div>
                 </div>
               ))}
-              {filteredSensors.length === 0 && <div style={{ color: '#666', fontSize: 12 }}>Нет сенсоров</div>}
             </div>
           </div>
 
@@ -466,28 +496,38 @@ export default function FlowBuilder({
                   <span className={`dot ${a.online ? 'online' : 'offline'}`} />
                   <div className="item-info">
                     <div className="item-name">{a.name}</div>
-                    <div className="item-meta">house : {a.houseId}</div>
                   </div>
                 </div>
               ))}
-              {filteredActuators.length === 0 && <div style={{ color: '#666', fontSize: 12 }}>Нет актуаторов</div>}
             </div>
           </div>
 
           <div className="palette-section">
-            <h3>🔢 Numbers</h3>
+            <h3>🔢 Values</h3>
             <div className="palette-list">
               <div className="num-add">
                 <input type="number" step="any" value={newNumber}
                        onChange={(e) => setNewNumber(e.target.value)}
-                       className="num-input" placeholder="e.g. 3.14" />
-                <button onClick={addNumberNode} className="num-add-btn">Add</button>
+                       className="num-input" placeholder="Число" />
+                <button onClick={addNumberNode} className="num-add-btn">+</button>
+              </div>
+              <div className="num-add">
+                <input type="text" value={newText}
+                       onChange={(e) => setNewText(e.target.value)}
+                       className="num-input" placeholder="Текст" />
+                <button onClick={addTextNode} className="num-add-btn">+</button>
               </div>
               <div className="palette-item const-item" draggable
                    onDragStart={(e) => onPaletteDragStart(e, 'const', '0')}>
                 <div className="item-info">
-                  <div className="item-name">Number (0)</div>
-                  <div className="item-meta">drag to canvas</div>
+                  <div className="item-name">Number</div>
+                </div>
+              </div>
+              <div className="palette-item" draggable
+                   onDragStart={(e) => onPaletteDragStart(e, 'text', 'text')}
+                   style={{ borderLeft: '3px solid #facc15' }}>
+                <div className="item-info">
+                  <div className="item-name">Text</div>
                 </div>
               </div>
             </div>
@@ -526,18 +566,31 @@ export default function FlowBuilder({
                 <div className="port output" onMouseDown={(e) => startConnect(e, n.id)} />
               </div>
             );
-            if (n.kind === 'actuator') return (
-              <div key={n.id} className="node actuator-node" style={{ left: n.x, top: n.y }}
-                   onMouseDown={(e) => onNodeMouseDown(e, n)}>
-                <div className="node-header">
-                  <span className="badge">ACTUATOR</span>
-                  <button className="del" onClick={() => deleteNode(n.id)}>×</button>
+
+            if (n.kind === 'actuator') {
+              return (
+                <div key={n.id} className="node actuator-node" style={{ left: n.x, top: n.y, height: 80 }}
+                     onMouseDown={(e) => onNodeMouseDown(e, n)}>
+                  <div className="node-header">
+                    <span className="badge">ACTUATOR</span>
+                    <button className="del" onClick={() => deleteNode(n.id)}>×</button>
+                  </div>
+                  <div className="node-title">{n.actuator.name}</div>
+                  
+                  {/* Текст подсказки, что сюда нужно подать значение */}
+                  <div className="node-body" style={{ fontSize: 10, color: '#8b93a7', marginTop: 4 }}>
+                    value input (in1)
+                  </div>
+                  
+                  {/* Два входа: 0 для условия, 1 для значения */}
+                  <div className="port input" style={{ top: 25 }} 
+                       onMouseUp={(e) => finishConnect(e, n.id, 0)} title="Условие" />
+                  <div className="port input" style={{ top: 55 }} 
+                       onMouseUp={(e) => finishConnect(e, n.id, 1)} title="Значение" />
                 </div>
-                <div className="node-title">{n.actuator.name}</div>
-                <div className="node-body">set(x)</div>
-                <div className="port input" onMouseUp={(e) => finishConnect(e, n.id, 0)} />
-              </div>
-            );
+              );
+            }
+
             if (n.kind === 'const') return (
               <div key={n.id} className="node const-node" style={{ left: n.x, top: n.y }}
                    onMouseDown={(e) => onNodeMouseDown(e, n)}>
@@ -553,6 +606,23 @@ export default function FlowBuilder({
                 <div className="port output" onMouseDown={(e) => startConnect(e, n.id)} />
               </div>
             );
+
+            if (n.kind === 'text') return (
+              <div key={n.id} className="node const-node" style={{ left: n.x, top: n.y }}
+                   onMouseDown={(e) => onNodeMouseDown(e, n)}>
+                <div className="node-header">
+                  <span className="badge">TEXT</span>
+                  <button className="del" onClick={() => deleteNode(n.id)}>×</button>
+                </div>
+                <div className="node-body">
+                  <input type="text" className="const-input" value={n.value}
+                         onChange={(e) => updateTextValue(n.id, e.target.value)}
+                         onMouseDown={(e) => e.stopPropagation()} />
+                </div>
+                <div className="port output" onMouseDown={(e) => startConnect(e, n.id)} />
+              </div>
+            );
+
             return (
               <div key={n.id} className={`node operation-node cat-${n.operation.category}`}
                    style={{ left: n.x, top: n.y }} onMouseDown={(e) => onNodeMouseDown(e, n)}>
@@ -587,7 +657,6 @@ export default function FlowBuilder({
                      onDragStart={(e) => onPaletteDragStart(e, 'operation', op)}>
                   <div className="item-info">
                     <div className="item-name">{op.label}</div>
-                    <div className="item-meta">{op.inputs} in · {op.outputs} out</div>
                   </div>
                 </div>
               ))}
@@ -626,31 +695,20 @@ export default function FlowBuilder({
 
       {/* ===== Нижняя панель с кнопкой сохранения ===== */}
       <div style={{ 
-        padding: '16px 24px', 
-        background: '#161922', 
-        borderTop: '1px solid #2a2f3e',
-        display: 'flex',
-        alignItems: 'center',
-        gap: 16
+        padding: '16px 24px', background: '#161922', borderTop: '1px solid #2a2f3e',
+        display: 'flex', alignItems: 'center', gap: 16
       }}>
         <button
           onClick={saveScenario}
           disabled={saving}
           style={{
-            padding: '12px 32px',
-            background: '#4ade80',
-            color: '#0f1117',
-            border: 'none',
-            borderRadius: '8px',
-            fontWeight: 'bold',
-            fontSize: '16px',
-            cursor: saving ? 'not-allowed' : 'pointer',
-            opacity: saving ? 0.7 : 1
+            padding: '12px 32px', background: '#4ade80', color: '#0f1117',
+            border: 'none', borderRadius: '8px', fontWeight: 'bold', fontSize: '16px',
+            cursor: saving ? 'not-allowed' : 'pointer', opacity: saving ? 0.7 : 1
           }}
         >
           {saving ? 'Сохранение...' : '💾 Сохранить сценарий'}
         </button>
-
         {saveError && <div style={{ color: '#ef4444', fontSize: 14 }}>{saveError}</div>}
         {saveSuccess && <div style={{ color: '#4ade80', fontSize: 14 }}>{saveSuccess}</div>}
       </div>
