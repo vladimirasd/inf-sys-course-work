@@ -14,6 +14,7 @@ export interface Device {
   houseId: number;
   online: boolean;
   tags: Tag[];
+  value?: number | null;
 }
 
 interface EditDeviceModalProps {
@@ -198,7 +199,7 @@ export default function DevicesList() {
     loadData();
   };
 
-  const renderTable = (data: Device[], type: 'sensor' | 'actuator') => {
+    const renderTable = (data: Device[], type: 'sensor' | 'actuator') => {
     const filtered = filterTagId
       ? data.filter(d => d.tags?.some((t: Tag) => t.id === filterTagId))
       : data;
@@ -211,6 +212,11 @@ export default function DevicesList() {
             <tr style={{ background: '#2a2f3e', color: '#8b93a7', textAlign: 'left' }}>
               <th style={{ padding: 10 }}>ID</th>
               <th style={{ padding: 10 }}>Название</th>
+              <th style={{ padding: 10 }}>Статус</th>
+              
+              {/* Колонка значения только для сенсоров */}
+              {type === 'sensor' && <th style={{ padding: 10 }}>Значение</th>}
+              
               <th style={{ padding: 10 }}>Теги</th>
               <th style={{ padding: 10 }}>Действия</th>
             </tr>
@@ -220,6 +226,21 @@ export default function DevicesList() {
               <tr key={d.id} style={{ borderBottom: '1px solid #2a2f3e' }}>
                 <td style={{ padding: 10 }}>{d.id}</td>
                 <td style={{ padding: 10 }}>{d.name}</td>
+                
+                {/* Статус онлайн/офлайн */}
+                <td style={{ padding: 10 }}>
+                  <span style={{ color: d.online ? '#4ade80' : '#f87171', fontSize: 12, fontWeight: 600 }}>
+                    {d.online ? 'online' : 'offline'}
+                  </span>
+                </td>
+
+                {/* Ячейка значения только для сенсоров */}
+                {type === 'sensor' && (
+                  <td style={{ padding: 10, fontWeight: 600, color: d.value != null ? '#60a5fa' : '#666' }}>
+                    {d.value != null ? d.value : 'null'}
+                  </td>
+                )}
+
                 <td style={{ padding: 10 }}>
                   {d.tags && d.tags.length > 0 ? d.tags.map((t: Tag) => (
                     <span key={t.id} style={{ background: '#3a4257', padding: '2px 6px', borderRadius: 4, marginRight: 4, fontSize: 11 }}>
