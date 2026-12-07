@@ -12,4 +12,8 @@ public class Timer {
     private Long updateInterval;
     private Long secondsPassed;
     private Long deadline;
+
+    public Long getId() {
+        return getSensor().getId();
+    }
 }

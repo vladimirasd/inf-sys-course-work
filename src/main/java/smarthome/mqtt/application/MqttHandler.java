@@ -11,6 +11,7 @@ import smarthome.device.domain.Actuator;
 import smarthome.device.domain.Sensor;
 import smarthome.device.infrastructure.ActuatorRepository;
 import smarthome.device.infrastructure.SensorRepository;
+import smarthome.device.infrastructure.TimerRepository;
 import smarthome.telemetry.domain.SensorLog;
 import smarthome.telemetry.infrastructure.SensorLogRepository;
 
@@ -23,6 +24,7 @@ import java.util.Optional;
 public class MqttHandler {
     private final SensorRepository sensorRepository;
     private final ActuatorRepository actuatorRepository;
+    private final TimerRepository timerRepository;
 
     private final SensorLogRepository sensorLogRepository;
 
@@ -67,10 +69,6 @@ public class MqttHandler {
         System.out.println("======================= ACTUATOR INPUT");
 
         Topic topic = Topic.fromString((String) m.getHeaders().get(MqttHeaders.RECEIVED_TOPIC));
-        if (!topic.kind().equals("status")) {
-            return;
-        }
-
         try {
             System.out.println(m.getPayload());
 
@@ -79,8 +77,17 @@ public class MqttHandler {
                 return;
             }
 
-            String s = m.getPayload();
-            actuator.get().setOnline(s.equals("ONLINE"));
+            if (topic.kind().equals("status")) {
+                String s = m.getPayload();
+                actuator.get().setOnline(s.equals("ONLINE"));
+            } else if (topic.kind().equals("cmd")) {
+                String s = m.getPayload();
+                var timer = timerRepository.findByResetActuatorId(actuator.get().getId());
+
+                if (timer.isPresent() && s.equals("reset")) {
+                    timerRepository.resetTimer(timer.get().getId());
+                }
+            }
         } catch (Exception ignored) { }
     }
 }

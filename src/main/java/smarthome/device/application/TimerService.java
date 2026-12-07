@@ -7,11 +7,13 @@ import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 import smarthome.device.domain.Timer;
 import smarthome.device.infrastructure.TimerRepository;
+import smarthome.device.presentation.dto.DeviceDTO;
 import smarthome.house.domain.House;
 import smarthome.house.infrastructure.HouseRepository;
 import smarthome.shared.exception.ConstraintViolationException;
 import smarthome.shared.util.BaseService;
 
+import java.math.BigDecimal;
 import java.util.List;
 import java.util.Optional;
 
@@ -21,6 +23,7 @@ import java.util.Optional;
 public class TimerService extends BaseService<Timer> {
     private final TimerRepository timerRepository;
     private final HouseRepository houseRepository;
+    private final DevicePublisher devicePublisher;
 
     @Override
     @Transactional(readOnly = true)
@@ -90,11 +93,7 @@ public class TimerService extends BaseService<Timer> {
 
         List<Timer> due = timerRepository.findReachedDeadline();
         for (Timer t : due) {
-            try {
-                // Таймер сработал
-            } catch (Exception e) {
-                log.warn("Timer {} failed to execute scenario: {}", t.getSensor().getId(), e.getMessage());
-            }
+            devicePublisher.publishSensor(t.getSensor().getId(), BigDecimal.valueOf(t.getSecondsPassed()));
         }
 
         timerRepository.updateAllDeadlines();

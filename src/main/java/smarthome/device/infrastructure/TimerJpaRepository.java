@@ -6,9 +6,12 @@ import org.springframework.stereotype.Repository;
 
 import java.util.Collection;
 import java.util.List;
+import java.util.Optional;
 
 @Repository
 public interface TimerJpaRepository extends JpaRepository<TimerJpaEntity, Long> {
+    Optional<TimerJpaEntity> findByResetActuator_Id(Long resetActuatorId);
+
     @Modifying(clearAutomatically = true, flushAutomatically = true)
     @Query("UPDATE TimerJpaEntity t SET t.secondsPassed = t.secondsPassed + 1")
     void incrementSecondsPassed();

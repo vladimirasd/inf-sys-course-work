@@ -56,6 +56,10 @@ public class TimerRepository {
         actuatorRepository.deleteById(actuatorId);
     }
 
+    public Optional<Timer> findByResetActuatorId(Long resetActuatorId) {
+        return jpaRepo.findByResetActuator_Id(resetActuatorId).map(mapper::toDomain);
+    }
+
     public void incrementAllSeconds() {
         jpaRepo.incrementSecondsPassed();
     }
