@@ -61,7 +61,10 @@ public class MqttHandler {
                 BigDecimal d = new BigDecimal(m.getPayload());
 
                 sensor.get().setValue(d);
-                sensorLogRepository.save(new SensorLog(null, sensor.get(), Instant.now().toEpochMilli(), d));
+
+                if (sensor.get().getStoresLog()) {
+                    sensorLogRepository.save(new SensorLog(null, sensor.get(), Instant.now().toEpochMilli(), d));
+                }
 
                 var user = userRepository.findByName(topic.username());
                 if (user.isEmpty()) {
