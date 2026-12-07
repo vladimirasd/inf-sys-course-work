@@ -1,10 +1,9 @@
-package smarthome.scenario.infrastructure;
+package smarthome.scenario.application;
 
 import java.util.Map;
 
 import com.ezylang.evalex.data.EvaluationValue;
 import com.ezylang.evalex.Expression;
-import com.ezylang.evalex.data.EvaluationValue;
 import org.springframework.stereotype.Component;
 
 @Component

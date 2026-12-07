@@ -2,6 +2,7 @@ package smarthome.scenario.application;
 
 import lombok.RequiredArgsConstructor;
 import org.springframework.transaction.annotation.Transactional;
+import smarthome.device.application.DevicePublisher;
 import smarthome.scenario.domain.ScenarioCondition;
 import smarthome.scenario.infrastructure.*;
 import smarthome.telemetry.infrastructure.ScenarioLogRepository;
@@ -23,10 +24,11 @@ import java.util.List;
 @Service
 @RequiredArgsConstructor
 public class ScenarioService {
-
     private final ScenarioComputer scenarioComputer;
     private final ScenarioRepository scenarioRepository;
     private final ScenarioLogRepository scenarioLogRepository;
+    private final DevicePublisher devicePublisher;
+    private final ScenarioManualActivationAdapter manualActivationAdapter;
 
     @Transactional
     public boolean canTriggerScenario(Long scenarioId, Long sensorId, Long userId) {
@@ -72,17 +74,28 @@ public class ScenarioService {
 
         if (result) {
             logScenarioExecution(scenarioId, userId);
+
+            for (ScenarioAction action : scenario.getActions()) {
+                String command = action.getCompiledExpression();
+                if (command == null || command.isBlank()) continue;
+
+                for (ActionActuator ref : action.getActionActuators()) {
+                    devicePublisher.publishActuator(ref.getActuator().getId(), command);
+                }
+            }
         }
     }
 
     @Transactional
     public void forceScenario(Long scenarioId, Long userId){
-
         Optional<Scenario> scenario = scenarioRepository.findById(scenarioId);
-
         checkScenario(scenario, userId);
 
         logScenarioExecution(scenarioId, userId);
+        manualActivationAdapter.activate(scenarioId, userId);
+    }
+
+    private void sendActuatorCommands() {
 
     }
 
