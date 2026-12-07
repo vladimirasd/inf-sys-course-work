@@ -8,11 +8,13 @@ import smarthome.device.application.SensorService;
 import smarthome.device.presentation.dto.DeviceCreateDTO;
 import smarthome.device.presentation.dto.DeviceDTO;
 import smarthome.device.presentation.dto.DeviceUpdateDTO;
+import smarthome.device.presentation.dto.SensorHistoryDto;
 import smarthome.device.presentation.mapper.SensorDtoMapper;
 import smarthome.tag.infrastructure.TagRepository;
 import smarthome.device.domain.Sensor;
 import smarthome.user.domain.User;
 
+import java.time.Instant;
 import java.util.List;
 import java.util.Optional;
 
@@ -89,5 +91,21 @@ public class SensorController {
     @DeleteMapping("/{sensorId}/tags/{tagId}")
     public void deleteTag(Long sensorId, Long tagId) {
         sensorService.deleteTag(sensorId, tagId);
+    }
+
+    @GetMapping("/{sensorId}/history")
+    public List<SensorHistoryDto> getHistory(
+            @PathVariable Long sensorId,
+            @RequestParam(required = false) Long from,
+            @RequestParam(required = false) Long to,
+            @AuthenticationPrincipal UserDetails currentUser) {
+        
+        User user = (User) currentUser;
+        long now = Instant.now().getEpochSecond();
+        
+        long timeFrom = from != null ? from : now - 30L * 24 * 3600;
+        long timeTo = to != null ? to : now;
+        
+        return sensorService.getHistory(sensorId, user.getId(), timeFrom, timeTo);
     }
 }

@@ -4,14 +4,18 @@ import lombok.RequiredArgsConstructor;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 import smarthome.device.domain.Sensor;
+import smarthome.device.infrastructure.SensorJpaRepository;
 import smarthome.device.infrastructure.SensorRepository;
+import smarthome.device.presentation.dto.SensorHistoryDto;
 import smarthome.house.domain.House;
 import smarthome.house.infrastructure.HouseRepository;
 import smarthome.security.JWTService;
 import smarthome.shared.exception.ConstraintViolationException;
 import smarthome.shared.util.BaseService;
 import smarthome.tag.domain.Tag;
-
+import smarthome.device.presentation.dto.*;
+import java.math.BigDecimal;
+import java.time.LocalDateTime;
 import java.util.HashSet;
 import java.util.List;
 import java.util.Optional;
@@ -24,6 +28,7 @@ public class SensorService extends BaseService<Sensor> {
     private final SensorRepository repository;
     private final HouseRepository houseRepository;
     private final JWTService jwtService;
+    private final SensorJpaRepository sensorJpaRepository;
 
     @Override
     @Transactional
@@ -132,5 +137,19 @@ public class SensorService extends BaseService<Sensor> {
     private boolean isAccessibleToUser(Sensor sensor, Long userId) {
         var house = houseRepository.findById(sensor.getHouseId());
         return house.filter(value -> value.getUserId().equals(userId)).isPresent();
+    }
+
+    public List<SensorHistoryDto> getHistory(Long sensorId, Long userId, Long from, Long to) {
+        return sensorJpaRepository.getSensorHistoryNative(sensorId, userId, from, to).stream()
+            .map(row -> {
+                Long recordTime = row[0] != null ? ((Number) row[0]).longValue() : null;
+
+                BigDecimal value = row[1] != null 
+                    ? new BigDecimal(row[1].toString()) 
+                    : null;
+
+                return new SensorHistoryDto(recordTime, value);
+            })
+            .toList();
     }
 }

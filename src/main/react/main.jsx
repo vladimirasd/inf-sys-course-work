@@ -5,6 +5,8 @@ import FlowBuilder from './FlowBuilder';
 import HousePanel from './HousePanel';
 import DeviceForm from './DeviceForm';
 import DevicesList from './DevicesList';
+import SensorHistoryTab from './SensorHistoryTab';
+
 import './App.css';
 
 function Root() {
@@ -57,6 +59,7 @@ function Root() {
         <button className={`tab-btn ${view === 'devices' ? 'active' : ''}`} onClick={() => setView('devices')}>Add Device</button>
         <button className={`tab-btn ${view === 'deviceslist' ? 'active' : ''}`} onClick={() => setView('deviceslist')}>All Devices</button>
         <button className={`tab-btn ${view === 'houses' ? 'active' : ''}`} onClick={() => setView('houses')}>Houses</button>
+        <button className={`tab-btn ${view === 'history' ? 'active' : ''}`} onClick={() => setView('history')}>Sensor History</button>
         <div style={{ flex: 1 }} />
         <button className="tab-btn" onClick={loadDevices}>↻ Reload</button>
         <button className="tab-btn" onClick={() => setIsAuthenticated(false)}>Logout</button>
@@ -80,7 +83,7 @@ function Root() {
         )}
 
         {view === 'deviceslist' && <DevicesList />}
-
+        {view === 'history' && <SensorHistoryTab />}
         {view === 'flow' && (
           <FlowBuilder
             sensors={sensors}
