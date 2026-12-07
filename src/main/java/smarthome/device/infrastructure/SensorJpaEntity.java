@@ -44,11 +44,11 @@ public class SensorJpaEntity {
     private Set<TagJpaEntity> tags = new HashSet<>();
 
     @Column(nullable = false)
-    private boolean online;
+    private Boolean online;
 
     @Column(name = "val", precision = 19, scale = 4)
     private BigDecimal value;
 
     @Column(name = "stores_log", nullable = false)
-    private boolean storesLog;
+    private Boolean storesLog;
 }

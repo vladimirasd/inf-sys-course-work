@@ -27,9 +27,9 @@ public class Sensor {
 
     private BigDecimal value;
 
-    private boolean storesLog;
+    private Boolean storesLog;
 
-    private boolean online;
+    private Boolean online;
 
 
     private List<Tag> tags = new ArrayList<>();

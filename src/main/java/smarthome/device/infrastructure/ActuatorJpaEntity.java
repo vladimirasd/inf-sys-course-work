@@ -42,5 +42,5 @@ public class ActuatorJpaEntity {
     private Set<TagJpaEntity> tags = new HashSet<>();
 
     @Column(nullable = false)
-    private boolean online;
+    private Boolean online;
 }

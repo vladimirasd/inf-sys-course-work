@@ -25,7 +25,7 @@ public class Actuator{
 
     private Long houseId;
 
-    private boolean online;
+    private Boolean online;
 
 
     private List<Tag> tags = new ArrayList<>();

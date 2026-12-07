@@ -31,7 +31,7 @@ public class UserService {
             throw new EntityNotFoundException("Пользователь не найден");
         }
 
-        if (hashService.matches(user.getPassword(), existingUser.get().getPassword())){
+        if (!hashService.matches(user.getPassword(), existingUser.get().getPassword())){
             throw new ConstraintViolationException("Неверный пароль");
         }
 
@@ -42,13 +42,13 @@ public class UserService {
     public boolean tryRegister(User user) {
         Optional<User> existingUser = userRepo.findByName(user.getName());
 
-        if (!existingUser.isEmpty()) {
+        if (existingUser.isPresent()) {
             throw new EntityNotFoundException("Пользователь не уникален найден");
         }
 
         User hashedUser = new User(null, user.getName(), user.getEmail(),
                 user.getPhone(), hashService.hash(user.getPassword()));
-        
+
         userRepo.save(hashedUser);
 
         return true;

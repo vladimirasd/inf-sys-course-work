@@ -176,7 +176,7 @@ export default function DeviceForm({ onCreated, housesOverride }: DeviceFormProp
         {/* --- MQTT-топик --- */}
         <div>
           <label style={{ display: 'block', fontSize: 12, color: '#8b93a7', marginBottom: 4 }}>MQTT-топик</label>
-          <input type="text" value={name} onChange={(e) => setMqttTopic(e.target.value)}
+          <input type="text" value={mqttTopic} onChange={(e) => setMqttTopic(e.target.value)}
                  placeholder="Например: temp-sensor-1"
                  style={{ width: '100%', padding: '8px 12px', background: '#0f1117', border: '1px solid #2a2f3e', borderRadius: 6, color: '#fff' }} />
         </div>
