@@ -3,64 +3,62 @@ package smarthome.scenario.application;
 import lombok.RequiredArgsConstructor;
 import smarthome.scenario.domain.ScenarioCondition;
 import smarthome.scenario.infrastructure.*;
-import smarthome.telemetry.infrastructure.SensorLogJpaRepository;
-import smarthome.telemetry.infrastructure.ScenarioLogJpaRepository;
-import smarthome.telemetry.infrastructure.ScenarioLogJpaEntity;
-import smarthome.telemetry.infrastructure.ScenarioLogMapper;
 import smarthome.telemetry.infrastructure.ScenarioLogRepository;
 import smarthome.telemetry.domain.ScenarioLog;
 
-import java.util.Collections;
 import java.util.HashMap;
 import java.util.Map;
 import java.util.stream.Collectors;
 import java.util.Optional;
 import org.springframework.stereotype.Service;
+
+import smarthome.scenario.domain.ActionActuator;
+import smarthome.scenario.domain.ConditionSensor;
 import smarthome.scenario.domain.Scenario;
 import smarthome.scenario.domain.ScenarioAction;
 import smarthome.tag.domain.Tag;
 import java.util.List;
-import smarthome.device.domain.Sensor;
-import smarthome.device.domain.Actuator;
-import smarthome.scenario.domain.ConditionSensor;
-import smarthome.scenario.domain.ActionActuator;
-import java.util.ArrayList;
 
 @Service
 @RequiredArgsConstructor
 public class ScenarioService {
 
-    ScenarioComputer scenarioComputer;
-    ScenarioRepository scenarioRepository;
-    ScenarioLogRepository scenarioLogRepository;
+    private final ScenarioComputer scenarioComputer;
+    private final ScenarioRepository scenarioRepository;
+    private final ScenarioLogRepository scenarioLogRepository;
 
     public void executeScenario(Long scenarioId, Long userId) {
-        
-        Optional<Scenario> scenario = scenarioRepository.findById(scenarioId);
+        Optional<Scenario> scenarioOpt = scenarioRepository.findById(scenarioId);
+        checkScenario(scenarioOpt, userId);
+        Scenario scenario = scenarioOpt.get();
 
-        checkScenario(scenario, userId);
+        Map<String, Object> variables = scenario.getConditions().stream()
+            .flatMap(group -> group.getConditionSensors().stream())
+            .filter(cs -> cs.getSensor() != null && cs.getSensor().getValue() != null)
+            .collect(Collectors.toMap(
+                condition -> "v" + condition.getNum(),
+                condition -> condition.getSensor().getValue(),
+                (a, b) -> b,
+                HashMap::new
+            ));
 
-        Map<String, Object> variables = scenario.get().getConditions()
-        .stream().flatMap((group) -> group.getConditionSensors().stream())
-                .collect(Collectors.toMap(
-                        condition -> "v" + condition.getNum(),
-                        condition -> condition.getSensor().getValue(),
-                        (a, b) -> b, 
-                        HashMap::new 
-                ));
-        
-        String expression = scenario.get().getConditions().stream()
-        .map(condition -> condition.getCompiledExpression())
-        .collect(Collectors.joining(" && "));
+
+        for (var group : scenario.getConditions()) {
+            for (var cs : group.getConditionSensors()) {
+                String key = "v" + cs.getNum();
+                variables.putIfAbsent(key, java.math.BigDecimal.ZERO);
+            }
+        }
+
+        String expression = scenario.getConditions().stream()
+            .map(ScenarioCondition::getCompiledExpression)
+            .filter(s -> s != null && !s.isBlank())
+            .collect(Collectors.joining(" AND "));
 
         boolean result = scenarioComputer.compute(expression, variables);
 
-        if(result){
-            
-            
-
+        if (result) {
             logScenarioExecution(scenarioId, userId);
-
         }
     }
 
@@ -130,8 +128,34 @@ public class ScenarioService {
     }
 
     public Scenario createScenario(Scenario scenario, Long userId) {
-
+        scenario.setId(null);
         scenario.setUserId(userId);
+
+        if (scenario.getConditions() != null) {
+            for (ScenarioCondition c : scenario.getConditions()) {
+                c.setId(null);
+                c.setScenario(scenario);
+                if (c.getConditionSensors() != null) {
+                    for (ConditionSensor cs : c.getConditionSensors()) {
+                        cs.setId(null);
+                        cs.setCondition(c);
+                    }
+                }
+            }
+        }
+
+        if (scenario.getActions() != null) {
+            for (ScenarioAction a : scenario.getActions()) {
+                a.setId(null);
+                a.setScenario(scenario);
+                if (a.getActionActuators() != null) {
+                    for (ActionActuator aa : a.getActionActuators()) {
+                        aa.setId(null);
+                        aa.setAction(a);
+                    }
+                }
+            }
+        }
 
         return scenarioRepository.save(scenario);
     }

@@ -62,7 +62,7 @@ public class SecurityConfig {
                         .requestMatchers("/api/mqtt/**").permitAll()
                         .requestMatchers("/api/users/**").authenticated()
                         .requestMatchers("/api/houses/**").hasRole("USER")
-                        .requestMatchers("/api/scenarios/**").hasRole("USER")
+                        .requestMatchers("/api/scenarios/**").permitAll()
                         .requestMatchers("/api/tags/**").hasRole("USER")
                         .requestMatchers("/api/sensors/**").hasRole("USER")
                         .requestMatchers("/api/actuators/**").hasRole("USER")

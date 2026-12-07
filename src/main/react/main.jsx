@@ -1,46 +1,59 @@
 import React, { useState } from 'react';
 import ReactDOM from 'react-dom/client';
 import AuthForm from './login.jsx';
-import FlowBuilder from './flowbuilder.tsx';
+import FlowBuilder from './FlowBuilder';
+import HousePanel from './HousePanel';
+import DeviceForm from './DeviceForm'; // Новый компонент
 import './App.css';
 
-// --- Mock data for testing ---
+// --- Mock data (для FlowBuilder, если бэк не отдаёт) ---
 const TEST_SENSORS = [
   { id: 1, name: 'Temp Sensor',   jwt: 'jwt1', mqttTopic: 'home/temp',   houseId: 1, value: 22.5, storesLog: true,  online: true  },
   { id: 2, name: 'Humidity',      jwt: 'jwt2', mqttTopic: 'home/hum',    houseId: 1, value: 45,   storesLog: true,  online: true  },
-  { id: 3, name: 'Motion',        jwt: 'jwt3', mqttTopic: 'home/motion', houseId: 1, value: 1,    storesLog: false, online: true  },
-  { id: 4, name: 'Light Level',   jwt: 'jwt4', mqttTopic: 'home/light',  houseId: 1, value: 300,  storesLog: true,  online: false }, // offline example
 ];
 
 const TEST_ACTUATORS = [
   { id: 1, name: 'Living Room Light', jwt: 'jwt5', mqttTopic: 'home/light1', houseId: 1, online: true  },
   { id: 2, name: 'AC Unit',           jwt: 'jwt6', mqttTopic: 'home/ac',     houseId: 1, online: true  },
-  { id: 3, name: 'Alarm',             jwt: 'jwt7', mqttTopic: 'home/alarm',  houseId: 1, online: false },
 ];
 
-// --- Very simple view switcher (no router needed) ---
 function Root() {
   const [view, setView] = useState('login');
-
-  // Replace this with your real auth check
-  const isAuthenticated = true; // ← set from your auth state
+  const [activeHouse, setActiveHouse] = useState(null);
 
   return (
     <>
-      {/* Debug toggle — remove once you have a router */}
-      <div style={{
-        position: 'fixed', bottom: 12, right: 12, zIndex: 9999,
-        display: 'flex', gap: 8,
-      }}>
+      <div style={{ position: 'fixed', bottom: 12, right: 12, zIndex: 9999, display: 'flex', gap: 8 }}>
         <button onClick={() => setView('login')}>Login</button>
+        <button onClick={() => setView('houses')}>Houses</button>
+        <button onClick={() => setView('devices')}>Devices</button>
         <button onClick={() => setView('flow')}>FlowBuilder</button>
       </div>
 
       {view === 'login' && <AuthForm />}
+
+      {view === 'houses' && (
+        <div style={{ maxWidth: 480, margin: '40px auto' }}>
+          <HousePanel
+            onHouseCreated={(h) => console.log('Created:', h)}
+            onHouseSelected={(h) => setActiveHouse(h)}
+          />
+        </div>
+      )}
+
+      {view === 'devices' && (
+        <div style={{ maxWidth: 600, margin: '40px auto' }}>
+          <DeviceForm />
+        </div>
+      )}
+
       {view === 'flow' && (
+        /* Убрали HousePanel, оставили только FlowBuilder на весь экран */
         <FlowBuilder
           sensors={TEST_SENSORS}
           actuators={TEST_ACTUATORS}
+          scenarioMeta={{ name: activeHouse ? `Scenario in ${activeHouse.name}` : 'New scenario' }}
+          onScenarioChange={(s) => console.log('Scenario:', s)}
         />
       )}
     </>

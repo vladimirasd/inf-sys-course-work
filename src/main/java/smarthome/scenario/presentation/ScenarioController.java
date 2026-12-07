@@ -4,12 +4,14 @@ import org.springframework.web.bind.annotation.RestController;
 import org.springframework.web.bind.annotation.PostMapping;
 import org.springframework.web.bind.annotation.RequestBody;
 import smarthome.tag.domain.Tag;
+import smarthome.user.domain.User;
 
 import java.util.List;
 import smarthome.scenario.application.ScenarioService;
 import smarthome.scenario.domain.Scenario;
 import smarthome.scenario.domain.ScenarioCondition;
 import smarthome.scenario.domain.ScenarioAction;
+import org.springframework.security.core.annotation.AuthenticationPrincipal;
 
 @RestController
 public class ScenarioController {
@@ -21,8 +23,8 @@ public class ScenarioController {
     }
 
     @PostMapping ("/api/scenarios/create")
-    public void createScenario(@RequestBody Scenario scenario, Long userId){
-        scenarioService.createScenario(scenario, userId);
+    public void createScenario(@RequestBody Scenario scenario,  @AuthenticationPrincipal User user){
+        scenarioService.createScenario(scenario, user.getId());
     }
 
 
