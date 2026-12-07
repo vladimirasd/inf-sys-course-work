@@ -29,9 +29,10 @@ public class ScenarioController {
 
 
     @PostMapping ("/api/scenarios/read")
-    public List<Scenario> readScenarios(@RequestBody Long scenarioId, Long userId){
-        return scenarioService.readScenarios(scenarioId, userId);
+    public List<Scenario> readScenarios(@AuthenticationPrincipal User user){
+        return scenarioService.readScenarios(user.getId());
     }
+
 
     @PostMapping ("/api/scenarios/update")
     public void updateScenario(@RequestBody Scenario scenario, Long userId){

@@ -132,17 +132,12 @@ public class ScenarioService {
     }
 
     @Transactional
-    public List<Scenario> readScenarios(Long scenarioId, Long userId){
+    public List<Scenario> readScenarios(Long userId){
 
-        if(scenarioId != null){
-            Optional<Scenario> scenario = scenarioRepository.findById(scenarioId);
-            checkScenario(scenario, userId);
-            return List.of(scenario.get());
-        } else {
-            return scenarioRepository.findAll().stream()
-                    .filter(s -> s.getUserId().equals(userId))
-                    .collect(Collectors.toList());
-        }
+
+        return scenarioRepository.findAll().stream()
+                .filter(s -> s.getUserId().equals(userId))
+                .collect(Collectors.toList());
 
     }
 

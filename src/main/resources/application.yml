@@ -1,4 +1,9 @@
 spring:
+
+  jackson:
+    deserialization:
+      fail-on-null-for-primitives: false
+      
   datasource:
     url: jdbc:postgresql://postgres:5432/smarthome
     username: ${DB_USER}
