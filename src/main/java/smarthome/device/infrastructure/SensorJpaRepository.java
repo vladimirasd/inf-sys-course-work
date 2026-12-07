@@ -16,7 +16,7 @@ public interface SensorJpaRepository extends JpaRepository<SensorJpaEntity, Long
     Optional<SensorJpaEntity> findByMqttTopicAndHouse_Id(String mqttTopic, Long houseId);
 
     @Modifying
-    @Query("UPDATE Sensor s SET s.value = (" +
+    @Query("UPDATE SensorJpaEntity s SET s.value = (" +
             "  SELECT t.secondsPassed FROM TimerJpaEntity t WHERE t.sensor = s" +
             ") WHERE EXISTS (" +
             "  SELECT 1 FROM TimerJpaEntity t WHERE t.sensor = s AND t.secondsPassed >= t.deadline" +
