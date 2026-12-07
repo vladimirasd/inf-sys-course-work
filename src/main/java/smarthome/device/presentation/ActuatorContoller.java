@@ -10,6 +10,7 @@ import org.springframework.web.bind.annotation.RequestBody;
 import smarthome.device.application.ActuatorService;
 import smarthome.tag.domain.Tag;
 import smarthome.device.domain.Actuator;
+import smarthome.device.domain.Sensor;
 import smarthome.user.domain.User;
 
 import javax.swing.text.html.Option;
@@ -19,6 +20,7 @@ import java.util.Optional;
 @RestController
 @RequiredArgsConstructor
 public class ActuatorContoller {
+
     private final ActuatorService actuatorService;
 
     @GetMapping("/api/actuators/{actuatorId}")
@@ -26,6 +28,11 @@ public class ActuatorContoller {
         User user = (User) currentUser;
 
         return actuatorService.get(actuatorId, user.getId()).orElse(null);
+    }
+
+    @PostMapping("/api/actuators/create")
+    public Actuator create(@RequestBody Actuator request, @AuthenticationPrincipal User user) {
+        return actuatorService.create(request, user);
     }
 
     @PostMapping("/api/actuators/update")

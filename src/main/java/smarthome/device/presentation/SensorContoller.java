@@ -4,19 +4,24 @@ import org.springframework.web.bind.annotation.RestController;
 import org.springframework.web.bind.annotation.PostMapping;
 import org.springframework.web.bind.annotation.RequestBody;
 import smarthome.tag.domain.Tag;
+import smarthome.device.application.SensorService;
 import smarthome.device.domain.Sensor;
 import java.util.List;
-
+import smarthome.user.domain.*;
+import org.springframework.security.core.annotation.AuthenticationPrincipal;
 @RestController
 public class SensorContoller {
 
 
-    public SensorContoller() {
+    SensorService sensorService;
+
+    public SensorContoller(SensorService sensorService) {
+        this.sensorService = sensorService;
     }
 
-    @PostMapping ("/api/sensors/create")
-    public void createSensor(@RequestBody Sensor sensor, Long userId){
-        
+    @PostMapping("/api/sensors/create")
+    public Sensor create(@RequestBody Sensor request, @AuthenticationPrincipal User user) {
+        return sensorService.create(request, user);
     }
 
     @PostMapping ("/api/sensors/read")
