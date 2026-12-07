@@ -10,8 +10,6 @@ import smarthome.house.infrastructure.HouseRepository;
 import smarthome.shared.exception.ConstraintViolationException;
 import smarthome.shared.util.BaseService;
 import smarthome.tag.domain.Tag;
-import smarthome.user.domain.User;
-
 
 import java.util.HashSet;
 import java.util.List;
