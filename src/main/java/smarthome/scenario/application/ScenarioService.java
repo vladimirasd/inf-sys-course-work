@@ -1,7 +1,6 @@
 package smarthome.scenario.application;
 
 import lombok.RequiredArgsConstructor;
-import org.springframework.transaction.annotation.Isolation;
 import org.springframework.transaction.annotation.Transactional;
 import smarthome.scenario.domain.ScenarioCondition;
 import smarthome.scenario.infrastructure.*;
@@ -28,6 +27,17 @@ public class ScenarioService {
     private final ScenarioComputer scenarioComputer;
     private final ScenarioRepository scenarioRepository;
     private final ScenarioLogRepository scenarioLogRepository;
+
+    @Transactional
+    public boolean canTriggerScenario(Long scenarioId, Long sensorId, Long userId) {
+        Optional<Scenario> scenarioOpt = scenarioRepository.findById(scenarioId);
+        checkScenario(scenarioOpt, userId);
+        Scenario scenario = scenarioOpt.get();
+
+        return scenario.getConditions().stream()
+                .flatMap(group -> group.getConditionSensors().stream())
+                .anyMatch(cs -> cs.getSensor() != null && cs.getSensor().getId().equals(sensorId));
+    }
 
     @Transactional
     public void executeScenario(Long scenarioId, Long userId) {

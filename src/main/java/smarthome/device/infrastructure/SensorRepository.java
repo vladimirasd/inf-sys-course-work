@@ -76,4 +76,8 @@ public class SensorRepository extends BaseRepository<Sensor, SensorJpaEntity, Se
         sensor.getTags().removeIf(tag -> tag.getId().equals(tagId));
         jpaRepo.save(sensor);
     }
+
+    public void updateExpiredTimerSensorValues() {
+        jpaRepo.updateExpiredTimerSensorValues();
+    }
 }

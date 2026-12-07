@@ -1,7 +1,5 @@
 package smarthome.mqtt.application;
 
-import com.fasterxml.jackson.annotation.JsonIgnoreProperties;
-import com.fasterxml.jackson.databind.ObjectMapper;
 import lombok.RequiredArgsConstructor;
 import org.springframework.integration.annotation.ServiceActivator;
 import org.springframework.integration.mqtt.support.MqttHeaders;
@@ -12,8 +10,11 @@ import smarthome.device.domain.Sensor;
 import smarthome.device.infrastructure.ActuatorRepository;
 import smarthome.device.infrastructure.SensorRepository;
 import smarthome.device.infrastructure.TimerRepository;
+import smarthome.scenario.application.ScenarioService;
+import smarthome.scenario.infrastructure.ScenarioRepository;
 import smarthome.telemetry.domain.SensorLog;
 import smarthome.telemetry.infrastructure.SensorLogRepository;
+import smarthome.user.infrastructure.UserRepository;
 
 import java.math.BigDecimal;
 import java.time.Instant;
@@ -27,6 +28,10 @@ public class MqttHandler {
     private final TimerRepository timerRepository;
 
     private final SensorLogRepository sensorLogRepository;
+    private final UserRepository userRepository;
+
+    private final ScenarioRepository scenarioRepository;
+    private final ScenarioService scenarioService;
 
     public record Topic(String username, Long houseId, String deviceType, String name, String kind) {
         public static Topic fromString(String mqtt_topic) {
@@ -57,6 +62,21 @@ public class MqttHandler {
 
                 sensor.get().setValue(d);
                 sensorLogRepository.save(new SensorLog(null, sensor.get(), Instant.now().toEpochMilli(), d));
+
+                var user = userRepository.findByName(topic.username());
+                if (user.isEmpty()) {
+                    return;
+                }
+
+                var scenarios = scenarioRepository.findAll();
+                for (var scenario : scenarios) {
+                    try {
+                        if (scenarioService.canTriggerScenario(scenario.getId(),
+                                sensor.get().getId(), user.get().getId())) {
+                            scenarioService.executeScenario(scenario.getId(), user.get().getId());
+                        }
+                    } catch (Exception ignored) { }
+                }
             } else if (topic.kind().equals("status")) {
                 String s = m.getPayload();
                 sensor.get().setOnline(s.equals("ONLINE"));
@@ -86,6 +106,9 @@ public class MqttHandler {
 
                 if (timer.isPresent() && s.equals("reset")) {
                     timerRepository.resetTimer(timer.get().getId());
+
+                    timer.get().getSensor().setValue(BigDecimal.ZERO);
+                    sensorRepository.save(timer.get().getSensor());
                 }
             }
         } catch (Exception ignored) { }

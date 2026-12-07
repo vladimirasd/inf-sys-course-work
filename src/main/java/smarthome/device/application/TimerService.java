@@ -6,6 +6,7 @@ import org.springframework.scheduling.annotation.Scheduled;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 import smarthome.device.domain.Timer;
+import smarthome.device.infrastructure.SensorRepository;
 import smarthome.device.infrastructure.TimerRepository;
 import smarthome.device.presentation.dto.DeviceDTO;
 import smarthome.house.domain.House;
@@ -21,6 +22,7 @@ import java.util.Optional;
 @Service
 @RequiredArgsConstructor
 public class TimerService extends BaseService<Timer> {
+    private final SensorRepository sensorRepository;
     private final TimerRepository timerRepository;
     private final HouseRepository houseRepository;
     private final DevicePublisher devicePublisher;
@@ -96,6 +98,7 @@ public class TimerService extends BaseService<Timer> {
             devicePublisher.publishSensor(t.getSensor().getId(), BigDecimal.valueOf(t.getSecondsPassed()));
         }
 
+        sensorRepository.updateExpiredTimerSensorValues();
         timerRepository.updateAllDeadlines();
     }
 
