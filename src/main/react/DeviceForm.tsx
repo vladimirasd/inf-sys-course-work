@@ -19,6 +19,7 @@ export default function DeviceForm({ onCreated, housesOverride }: DeviceFormProp
   const [houses, setHouses] = useState<House[]>(housesOverride ?? []);
   const [type, setType] = useState<'sensor' | 'actuator'>('sensor');
   const [name, setName] = useState('');
+  const [topic, setTopic] = useState('');
   const [houseId, setHouseId] = useState<number | ''>('');
   const [storesLog, setStoresLog] = useState(true);
 
@@ -111,6 +112,7 @@ export default function DeviceForm({ onCreated, housesOverride }: DeviceFormProp
 
       const payload: any = {
         name: name.trim(),
+        mqttTopic: topic.trim(),
         houseId: Number(houseId),
         tags,                        // ← как было, массив тегов
       };
@@ -133,6 +135,7 @@ export default function DeviceForm({ onCreated, housesOverride }: DeviceFormProp
       const created = text ? JSON.parse(text) : payload;
       setSuccess(`${type === 'sensor' ? 'Сенсор' : 'Актуатор'} "${created.name}" создан!`);
       setName('');
+      setTopic('');
       setTags([]);
       onCreated?.(type, created);
     } catch (e: any) {
@@ -167,6 +170,14 @@ export default function DeviceForm({ onCreated, housesOverride }: DeviceFormProp
           <label style={{ display: 'block', fontSize: 12, color: '#8b93a7', marginBottom: 4 }}>Название</label>
           <input type="text" value={name} onChange={(e) => setName(e.target.value)}
                  placeholder="Например: Temp Sensor"
+                 style={{ width: '100%', padding: '8px 12px', background: '#0f1117', border: '1px solid #2a2f3e', borderRadius: 6, color: '#fff' }} />
+        </div>
+
+        {/* --- MQTT-топик --- */}
+        <div>
+          <label style={{ display: 'block', fontSize: 12, color: '#8b93a7', marginBottom: 4 }}>MQTT-топик</label>
+          <input type="text" value={name} onChange={(e) => setTopic(e.target.value)}
+                 placeholder="Например: temp-sensor-1"
                  style={{ width: '100%', padding: '8px 12px', background: '#0f1117', border: '1px solid #2a2f3e', borderRadius: 6, color: '#fff' }} />
         </div>
 

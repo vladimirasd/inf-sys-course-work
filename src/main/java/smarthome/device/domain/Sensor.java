@@ -42,7 +42,7 @@ public class Sensor {
         this.jwt = jwt;
         this.mqttTopic = mqttTopic;
         this.houseId = houseId;
-        this.value = null;
+        this.value = BigDecimal.ZERO;
         this.storesLog = true;
         this.online = true;
     }
