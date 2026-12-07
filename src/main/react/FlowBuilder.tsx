@@ -195,36 +195,103 @@ export function graphToScenario(
   edges: Edge[],
   opts: SerializeOptions = {}
 ): Scenario {
-  const sensorNum = buildSensorNumMap(nodes, edges);
-  const expr = compileConditionExpr(nodes, edges, sensorNum);
+  const getNode = (id: string) => nodes.find((n) => n.id === id);
+  const inEdge = (id: string, idx: number) =>
+    edges.find((e) => e.to === id && e.inputIndex === idx);
 
+  // 1. Найти актуаторы, в которые что-то входит
+  const actuatorNodes = nodes.filter((n): n is ActuatorNode => n.kind === 'actuator');
+  const activeActuators = actuatorNodes.filter(a => edges.some(e => e.to === a.id));
+
+  // 2. Корень условия — узел, который напрямую подаёт в актуатор
+  const conditionRoots = new Set<string>();
+  for (const a of activeActuators) {
+    for (const e of edges.filter(ed => ed.to === a.id)) {
+      conditionRoots.add(e.from);
+    }
+  }
+
+  // 3. Компилятор одного узла
+  const sensorNum = buildSensorNumMap(nodes, edges);
+  const visited = new Set<string>();
+
+  const compile = (nodeId: string): string => {
+    if (visited.has(nodeId)) return '/* cycle */';
+    visited.add(nodeId);
+    const n = getNode(nodeId);
+    if (!n) return 'NULL';
+
+    let result = '';
+    if (n.kind === 'sensor') {
+      const num = sensorNum.get(n.sensor.id);
+      result = num === undefined ? 'NULL' : `v${num}`;
+    } else if (n.kind === 'const') {
+      result = String(n.value);
+    } else if (n.kind === 'actuator') {
+      result = 'NULL';
+    } else {
+      const args = Array.from({ length: n.operation.inputs }, (_, i) => {
+        const e = inEdge(nodeId, i);
+        return e ? compile(e.from) : 'NULL';
+      });
+      switch (n.operation.type) {
+        case 'ADD':      result = `(${args[0]} + ${args[1]})`; break;
+        case 'SUBTRACT': result = `(${args[0]} - ${args[1]})`; break;
+        case 'MULTIPLY': result = `(${args[0]} * ${args[1]})`; break;
+        case 'DIVIDE':   result = `(${args[0]} / ${args[1]})`; break;
+        case 'GT':       result = `(${args[0]} > ${args[1]})`; break;
+        case 'LT':       result = `(${args[0]} < ${args[1]})`; break;
+        case 'GTE':      result = `(${args[0]} >= ${args[1]})`; break;
+        case 'LTE':      result = `(${args[0]} <= ${args[1]})`; break;
+        case 'EQ':       result = `(${args[0]} = ${args[1]})`; break;
+        case 'NEQ':      result = `(${args[0]} != ${args[1]})`; break;
+        case 'AND':      result = `(${args[0]} AND ${args[1]})`; break;
+        case 'OR':       result = `(${args[0]} OR ${args[1]})`; break;
+        case 'NOT':      result = `(NOT ${args[0]})`; break;
+        case 'IF':       result = `IF(${args[0]}, ${args[1]}, ${args[2]})`; break;
+        default:         result = 'NULL';
+      }
+    }
+    visited.delete(nodeId);
+    return result;
+  };
+
+  // 4. Компилируем все корни
+  const conditionExprs = Array.from(conditionRoots)
+    .map(id => compile(id))
+    .filter(s => s && s !== 'NULL' && s !== '/* cycle */');
+
+  const compiledCondition = conditionExprs.length === 0
+    ? ''
+    : conditionExprs.length === 1
+      ? conditionExprs[0]
+      : conditionExprs.map(e => `(${e})`).join(' AND ');
+
+  // 5. Собираем сенсоры
   const conditionSensors: ConditionSensor[] = Array.from(sensorNum.entries())
     .sort((a, b) => a[1] - b[1])
     .map(([sensorId, num]) => {
-      const node = nodes.find(
-        (n): n is SensorNode => n.kind === 'sensor' && n.sensor.id === sensorId
-      );
-      // fallback: если сенсор был удалён, но остался в edges — пропускаем
+      const node = nodes.find((n): n is SensorNode => n.kind === 'sensor' && n.sensor.id === sensorId);
       if (!node) return null;
       return { id: node.sensor.id, sensor: node.sensor, num };
     })
     .filter((x): x is ConditionSensor => x !== null);
 
-  // actionActuators — только те, в которые что-то входит
-  const actuatorNodes = nodes.filter((n): n is ActuatorNode => n.kind === 'actuator');
-  const actionActuators: ActionActuator[] = actuatorNodes
-    .filter((a) => edges.some((e) => e.to === a.id))
-    .map((a, i) => ({ id: a.actuator.id, actuator: a.actuator, num: i }));
+  // 6. Актуаторы
+  const actionActuators: ActionActuator[] = activeActuators.map((a, i) => ({
+    id: a.actuator.id,
+    actuator: a.actuator,
+    num: i,
+  }));
 
   return {
     id: opts.scenarioId ?? 0,
     name: opts.name ?? 'New scenario',
     descr: opts.descr ?? '',
     userId: opts.userId ?? 0,
-    conditions: expr
-      ? [{ id: 0, compiledExpression: expr, conditionSensors }]
+    conditions: compiledCondition
+      ? [{ id: 0, compiledExpression: compiledCondition, conditionSensors }]
       : [],
-    // compiledExpression пустой — по ТЗ
     actions: actionActuators.length
       ? [{ id: 0, compiledExpression: '', actionActuators }]
       : [],
@@ -410,7 +477,7 @@ export default function FlowBuilder({
                 <span className={`dot ${s.online ? 'online' : 'offline'}`} />
                 <div className="item-info">
                   <div className="item-name">{s.name}</div>
-                  <div className="item-meta">{s.mqttTopic} · {s.value ?? 'null'}</div>
+                  <div className="item-meta">house : {s.houseId}</div>
                 </div>
               </div>
             ))}
@@ -425,7 +492,7 @@ export default function FlowBuilder({
                 <span className={`dot ${a.online ? 'online' : 'offline'}`} />
                 <div className="item-info">
                   <div className="item-name">{a.name}</div>
-                  <div className="item-meta">{a.mqttTopic}</div>
+                  <div className="item-meta">house : {a.houseId}</div>
                 </div>
               </div>
             ))}

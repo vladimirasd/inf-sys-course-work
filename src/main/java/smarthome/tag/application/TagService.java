@@ -25,8 +25,9 @@ public class TagService {
     }
 
     @Transactional(isolation = Isolation.REPEATABLE_READ)
-    public void createTag(Tag tag, Long userId) {
-        tagRepo.save(tag);
+    public Tag createTag(Tag tag, Long userId) {
+        tag.setUserId(userId);
+        return tagRepo.save(tag);
     }
 
 

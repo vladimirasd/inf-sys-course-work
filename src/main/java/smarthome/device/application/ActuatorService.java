@@ -7,10 +7,12 @@ import smarthome.device.domain.Actuator;
 import smarthome.device.infrastructure.ActuatorRepository;
 import smarthome.house.domain.House;
 import smarthome.house.infrastructure.HouseRepository;
+import smarthome.security.JWTService;
 import smarthome.shared.exception.ConstraintViolationException;
 import smarthome.shared.util.BaseService;
 import smarthome.tag.domain.Tag;
 import smarthome.tag.infrastructure.TagRepository;
+import smarthome.user.domain.*;
 
 import java.util.HashSet;
 import java.util.List;
@@ -22,6 +24,7 @@ import java.util.Set;
 public class ActuatorService extends BaseService<Actuator> {
     private final ActuatorRepository repository;
     private final HouseRepository houseRepository;
+    private final JWTService jwtService;
 
     @Override
     @Transactional
@@ -65,9 +68,22 @@ public class ActuatorService extends BaseService<Actuator> {
         repository.deleteTag(actuatorId, tagId);
     }
 
-    @Override
+    @Override 
     @Transactional
     public Actuator create(Actuator actuator, Long userId) {
+
+        return repository.save(actuator);
+    }
+
+    @Transactional
+    public Actuator create(Actuator actuator, User user) {
+
+        String cur_mqtt = "";
+        String jwt = jwtService.generateActuatorToken(user.getUsername(), actuator.getHouseId(), cur_mqtt);
+
+        actuator.setJwt(jwt);
+        actuator.setMqttTopic(cur_mqtt);
+
         return repository.save(actuator);
     }
 

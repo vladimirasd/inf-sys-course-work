@@ -1,33 +1,56 @@
-import React, { useState } from 'react';
+import React, { useState, useEffect } from 'react';
 import ReactDOM from 'react-dom/client';
 import AuthForm from './login.jsx';
 import FlowBuilder from './FlowBuilder';
 import HousePanel from './HousePanel';
-import DeviceForm from './DeviceForm'; // Новый компонент
+import DeviceForm from './DeviceForm';
+import DevicesList from './DevicesList';
 import './App.css';
-
-// --- Mock data (для FlowBuilder, если бэк не отдаёт) ---
-const TEST_SENSORS = [
-  { id: 1, name: 'Temp Sensor',   jwt: 'jwt1', mqttTopic: 'home/temp',   houseId: 1, value: 22.5, storesLog: true,  online: true  },
-  { id: 2, name: 'Humidity',      jwt: 'jwt2', mqttTopic: 'home/hum',    houseId: 1, value: 45,   storesLog: true,  online: true  },
-];
-
-const TEST_ACTUATORS = [
-  { id: 1, name: 'Living Room Light', jwt: 'jwt5', mqttTopic: 'home/light1', houseId: 1, online: true  },
-  { id: 2, name: 'AC Unit',           jwt: 'jwt6', mqttTopic: 'home/ac',     houseId: 1, online: true  },
-];
 
 function Root() {
   const [view, setView] = useState('login');
   const [activeHouse, setActiveHouse] = useState(null);
+  const [sensors, setSensors] = useState([]);
+  const [actuators, setActuators] = useState([]);
+  const [devicesLoading, setDevicesLoading] = useState(false);
+
+  // Загрузка устройств
+  const loadDevices = async () => {
+    setDevicesLoading(true);
+    try {
+      const [sRes, aRes] = await Promise.all([
+        fetch('/api/sensors/', { credentials: 'include' }),
+        fetch('/api/actuators/', { credentials: 'include' }),
+      ]);
+
+      const sData = sRes.ok ? await sRes.json() : [];
+      const aData = aRes.ok ? await aRes.json() : [];
+
+      setSensors(Array.isArray(sData) ? sData : []);
+      setActuators(Array.isArray(aData) ? aData : []);
+    } catch (e) {
+      console.error('Failed to load devices:', e);
+    } finally {
+      setDevicesLoading(false);
+    }
+  };
+
+  // Загружаем устройства сразу при загрузке и при переходе на devices/flow
+  useEffect(() => {
+    if (view === 'deviceslist' || view === 'flow') {
+      loadDevices();
+    }
+  }, [view]);
 
   return (
     <>
       <div style={{ position: 'fixed', bottom: 12, right: 12, zIndex: 9999, display: 'flex', gap: 8 }}>
         <button onClick={() => setView('login')}>Login</button>
         <button onClick={() => setView('houses')}>Houses</button>
-        <button onClick={() => setView('devices')}>Devices</button>
+        <button onClick={() => setView('devices')}>Add Device</button>
+        <button onClick={() => setView('deviceslist')}>All Devices</button>
         <button onClick={() => setView('flow')}>FlowBuilder</button>
+        <button onClick={loadDevices}>↻ Reload</button>
       </div>
 
       {view === 'login' && <AuthForm />}
@@ -42,16 +65,18 @@ function Root() {
       )}
 
       {view === 'devices' && (
-        <div style={{ maxWidth: 600, margin: '40px auto' }}>
-          <DeviceForm />
+        <div style={{ maxWidth: 700, margin: '40px auto' }}>
+          <DeviceForm onCreated={() => loadDevices()} />
         </div>
       )}
 
+      {view === 'deviceslist' && <DevicesList />}
+
       {view === 'flow' && (
-        /* Убрали HousePanel, оставили только FlowBuilder на весь экран */
         <FlowBuilder
-          sensors={TEST_SENSORS}
-          actuators={TEST_ACTUATORS}
+          sensors={sensors}
+          actuators={actuators}
+          loading={devicesLoading}
           scenarioMeta={{ name: activeHouse ? `Scenario in ${activeHouse.name}` : 'New scenario' }}
           onScenarioChange={(s) => console.log('Scenario:', s)}
         />

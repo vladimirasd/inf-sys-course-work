@@ -46,7 +46,7 @@ public class SensorController {
         Sensor sensor = mapper.toDomain(dto);
         sensor.setOnline(false);
 
-        return mapper.toDto(sensorService.create(sensor, user.getId()));
+        return mapper.toDto(sensorService.create(sensor, user));
     }
 
     @PutMapping("/{sensorId}")

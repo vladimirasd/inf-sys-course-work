@@ -1,8 +1,13 @@
 package smarthome.device.domain;
 
 import lombok.*;
+
+import java.util.ArrayList;
+
 import org.springframework.integration.annotation.Default;
 import smarthome.house.domain.House;
+import smarthome.tag.domain.Tag;
+import java.util.List;
 
 @Getter @Setter
 @NoArgsConstructor
@@ -21,6 +26,10 @@ public class Actuator{
     private Long houseId;
 
     private boolean online;
+
+
+    private List<Tag> tags = new ArrayList<>();
+
 
     @Default
     public Actuator(Long id, String name, String jwt, String mqttTopic, Long houseId) {

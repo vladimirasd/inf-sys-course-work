@@ -46,7 +46,7 @@ public class ActuatorController {
         Actuator actuator = mapper.toDomain(dto);
         actuator.setOnline(false);
 
-        return mapper.toDto(actuatorService.create(actuator, user.getId()));
+        return mapper.toDto(actuatorService.create(actuator, user));
     }
 
     @PutMapping("/{actuatorId}")

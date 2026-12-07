@@ -5,6 +5,9 @@ import org.springframework.integration.annotation.Default;
 import smarthome.house.domain.House;
 
 import java.math.BigDecimal;
+import java.util.ArrayList;
+import java.util.List;
+import smarthome.tag.domain.Tag;
 
 @Getter @Setter
 @NoArgsConstructor
@@ -27,6 +30,10 @@ public class Sensor {
     private boolean storesLog;
 
     private boolean online;
+
+
+    private List<Tag> tags = new ArrayList<>();
+
 
     @Default
     public Sensor(Long id, String name, String jwt, String mqttTopic, Long houseId) {

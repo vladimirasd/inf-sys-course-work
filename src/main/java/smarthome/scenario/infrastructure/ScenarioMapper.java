@@ -7,14 +7,15 @@ import smarthome.scenario.domain.Scenario;
 import smarthome.tag.infrastructure.TagMapper;
 import org.mapstruct.Mapping;
 import org.mapstruct.MappingTarget;
-
+import smarthome.user.infrastructure.*;
 import smarthome.user.infrastructure.UserJpaEntity;
 import org.mapstruct.AfterMapping; 
 
 @Mapper(componentModel = "spring", uses = {
         ScenarioConditionMapper.class,
         ScenarioActionMapper.class,
-        TagMapper.class
+        TagMapper.class,
+        UserMapper.class 
 })
 public abstract class ScenarioMapper implements BaseMapper<Scenario, ScenarioJpaEntity> {
 
@@ -25,14 +26,6 @@ public abstract class ScenarioMapper implements BaseMapper<Scenario, ScenarioJpa
     @Override
     @Mapping(target = "userId", source = "user.id")
     public abstract Scenario toDomain(ScenarioJpaEntity entity);
-
-    
-    protected UserJpaEntity mapUserIdToUser(Long userId) {
-        if (userId == null) return null;
-        UserJpaEntity user = new UserJpaEntity();
-        user.setId(userId);
-        return user;
-    }
 
    @AfterMapping
     protected void linkConditionsAndActions(Scenario scenario, @MappingTarget ScenarioJpaEntity entity) {

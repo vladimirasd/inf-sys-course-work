@@ -7,6 +7,7 @@ import smarthome.device.domain.Sensor;
 import smarthome.device.infrastructure.SensorRepository;
 import smarthome.house.domain.House;
 import smarthome.house.infrastructure.HouseRepository;
+import smarthome.security.JWTService;
 import smarthome.shared.exception.ConstraintViolationException;
 import smarthome.shared.util.BaseService;
 import smarthome.tag.domain.Tag;
@@ -15,12 +16,14 @@ import java.util.HashSet;
 import java.util.List;
 import java.util.Optional;
 import java.util.Set;
+import smarthome.user.domain.*;
 
 @Service
 @RequiredArgsConstructor
 public class SensorService extends BaseService<Sensor> {
     private final SensorRepository repository;
     private final HouseRepository houseRepository;
+    private final JWTService jwtService;
 
     @Override
     @Transactional
@@ -64,9 +67,22 @@ public class SensorService extends BaseService<Sensor> {
         repository.deleteTag(sensorId, tagId);
     }
 
-    @Override
+    @Override 
     @Transactional
     public Sensor create(Sensor sensor, Long userId) {
+
+        return repository.save(sensor);
+    }
+
+    @Transactional
+    public Sensor create(Sensor sensor, User user) {
+
+        String cur_mqtt = "";
+        String jwt = jwtService.generateSensorToken(user.getUsername(), sensor.getHouseId(), cur_mqtt);
+
+        sensor.setJwt(jwt);
+        sensor.setMqttTopic(cur_mqtt);
+
         return repository.save(sensor);
     }
 
