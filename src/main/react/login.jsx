@@ -1,6 +1,8 @@
 import React, { useState } from 'react';
 
-export function AuthForm() {
+export function AuthForm({ onLoginSuccess }) {
+  const [isRegister, setIsRegister] = useState(false);
+  
   const [name, setName] = useState('');
   const [email, setEmail] = useState('');
   const [phone, setPhone] = useState('');
@@ -12,26 +14,15 @@ export function AuthForm() {
     e.preventDefault();
     setError('');
 
-    const action = e.nativeEvent.submitter?.value || 'login';
-    const isRegister = action === 'register';
-    const url = isRegister ? '/api/auth/register' : '/api/auth/login';
-
     if (isRegister && password !== confirmPassword) {
       setError('Пароли не совпадают');
       return;
     }
 
+    const url = isRegister ? '/api/auth/register' : '/api/auth/login';
     const payload = isRegister
-      ? {
-          name: name.trim(),
-          email: email.trim(),
-          phone: phone.trim(),
-          password,
-        }
-      : {
-          name: name.trim(),
-          password,
-        };
+      ? { name: name.trim(), email: email.trim(), phone: phone.trim(), password }
+      : { name: name.trim(), password };
 
     try {
       const response = await fetch(url, {
@@ -41,7 +32,7 @@ export function AuthForm() {
       });
 
       if (response.ok) {
-        window.location.href = '/main.html';
+        onLoginSuccess(); // <-- Сообщаем main.jsx об успехе
         return;
       }
 
@@ -53,47 +44,65 @@ export function AuthForm() {
   };
 
   return (
-    <div style={{ maxWidth: 250, margin: '40px auto' }}>
-      <h1>Вход</h1>
+    <div style={{ width: 320, padding: 30, background: '#161922', borderRadius: 12, border: '1px solid #2a2f3e' }}>
+      <h2 style={{ marginTop: 0, textAlign: 'center', color: '#e6e9ef' }}>
+        {isRegister ? 'Регистрация' : 'Вход'}
+      </h2>
 
-      <form onSubmit={handleSubmit} style={{ display: 'grid', gap: 8 }}>
+      {error && <div className="error-box" style={{ marginBottom: 16 }}>{error}</div>}
+
+      <form onSubmit={handleSubmit} style={{ display: 'grid', gap: 12 }}>
         <input
           type="text"
           placeholder="Имя"
           value={name}
           onChange={(e) => setName(e.target.value)}
           required
+          className="auth-input"
         />
-        <input
-          type="email"
-          placeholder="Email"
-          value={email}
-          onChange={(e) => setEmail(e.target.value)}
-        />
-        <input
-          type="tel"
-          placeholder="Телефон"
-          value={phone}
-          onChange={(e) => setPhone(e.target.value)}
-        />
+
+        {isRegister && (
+          <>
+            <input type="email" placeholder="Email" value={email} onChange={(e) => setEmail(e.target.value)} className="auth-input" />
+            <input type="tel" placeholder="Телефон" value={phone} onChange={(e) => setPhone(e.target.value)} className="auth-input" />
+          </>
+        )}
+
         <input
           type="password"
           placeholder="Пароль"
           value={password}
           onChange={(e) => setPassword(e.target.value)}
           required
+          className="auth-input"
         />
-        <input
-          type="password"
-          placeholder="Повторите пароль"
-          value={confirmPassword}
-          onChange={(e) => setConfirmPassword(e.target.value)}
-        />
-        <button type="submit" value="login">Войти</button>
-        <button type="submit" value="register">Регистрация</button>
+
+        {isRegister && (
+          <input
+            type="password"
+            placeholder="Повторите пароль"
+            value={confirmPassword}
+            onChange={(e) => setConfirmPassword(e.target.value)}
+            required
+            className="auth-input"
+          />
+        )}
+
+        <button type="submit" className="auth-btn-primary">
+          {isRegister ? 'Зарегистрироваться' : 'Войти'}
+        </button>
       </form>
 
-      {error && <p style={{ color: 'red' }}>{error}</p>}
+      <div style={{ textAlign: 'center', marginTop: 16, fontSize: 13, color: '#8b93a7' }}>
+        {isRegister ? 'Уже есть аккаунт?' : 'Нет аккаунта?'}
+        <button 
+          type="button" 
+          onClick={() => { setIsRegister(!isRegister); setError(''); }} 
+          style={{ background: 'none', border: 'none', color: '#60a5fa', cursor: 'pointer', textDecoration: 'underline', marginLeft: 4 }}
+        >
+          {isRegister ? 'Войти' : 'Создать'}
+        </button>
+      </div>
     </div>
   );
 }

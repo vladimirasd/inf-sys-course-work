@@ -1,14 +1,26 @@
 import React, { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import './App.css';
 
+// ============================================================
+// Domain types
+// ============================================================
+export interface Tag {
+  id?: number;
+  tagClass: string;
+  name: string;
+  descr: string;
+}
 
 export interface Sensor {
   id: number; name: string; jwt: string; mqttTopic: string;
   houseId: number; value: number | null; storesLog: boolean; online: boolean;
+  tags?: Tag[];
 }
+
 export interface Actuator {
   id: number; name: string; jwt: string; mqttTopic: string;
   houseId: number; online: boolean;
+  tags?: Tag[];
 }
 
 export interface ConditionSensor { id: number; sensor: Sensor; num: number; }
@@ -31,10 +43,12 @@ export interface Scenario {
   userId: number;
   conditions: ScenarioCondition[];
   actions: ScenarioAction[];
-  tags: any[];
+  tags: Tag[];
 }
 
-
+// ============================================================
+// Operations
+// ============================================================
 export type OperationType =
   | 'ADD' | 'SUBTRACT' | 'MULTIPLY' | 'DIVIDE'
   | 'GT' | 'LT' | 'GTE' | 'LTE' | 'EQ' | 'NEQ'
@@ -65,7 +79,9 @@ export const OPERATIONS: OperationDef[] = [
   { type: 'IF',       label: 'IF / Else',          inputs: 3, outputs: 1, category: 'control' },
 ];
 
-
+// ============================================================
+// Graph Types
+// ============================================================
 export interface SensorNode   { kind: 'sensor';    id: string; sensor: Sensor;             x: number; y: number; }
 export interface ActuatorNode { kind: 'actuator';  id: string; actuator: Actuator;         x: number; y: number; }
 export interface OperationNode{ kind: 'operation'; id: string; operation: OperationDef;    x: number; y: number; }
@@ -77,7 +93,6 @@ export interface Edge { id: string; from: string; to: string; inputIndex: number
 let idCounter = 0;
 const nextId = () => `n_${Date.now()}_${idCounter++}`;
 
-
 export interface SerializeOptions {
   scenarioId?: number;
   name?: string;
@@ -85,7 +100,9 @@ export interface SerializeOptions {
   userId?: number;
 }
 
-
+// ============================================================
+// Compiler (Graph to Scenario)
+// ============================================================
 function buildSensorNumMap(nodes: GraphNode[], edges: Edge[]): Map<number, number> {
   const used = new Set<number>();
   const order: number[] = [];
@@ -100,13 +117,14 @@ function buildSensorNumMap(nodes: GraphNode[], edges: Edge[]): Map<number, numbe
     }
     for (const e of edges.filter((ed) => ed.to === id)) walk(e.from, seen);
   };
-  // Обходим все "корни" (узлы без исходящих) — актуаторы, потом остальные
+  
   const roots = [
     ...nodes.filter((n) => n.kind === 'actuator'),
     ...nodes.filter((n) => n.kind !== 'actuator'),
   ].filter((n) => !edges.some((e) => e.from === n.id));
+  
   for (const n of roots) walk(n.id, new Set());
-  // добираем сенсоры, которые почему-то не попали (например, изолированные)
+  
   for (const n of nodes) {
     if (n.kind === 'sensor' && !used.has(n.sensor.id)) {
       used.add(n.sensor.id);
@@ -118,92 +136,19 @@ function buildSensorNumMap(nodes: GraphNode[], edges: Edge[]): Map<number, numbe
   return map;
 }
 
-function compileConditionExpr(
-  nodes: GraphNode[],
-  edges: Edge[],
-  sensorNum: Map<number, number>
-): string {
-  const getNode = (id: string) => nodes.find((n) => n.id === id);
-  const inEdge = (id: string, idx: number) =>
-    edges.find((e) => e.to === id && e.inputIndex === idx);
-
-  const visited = new Set<string>();
-  const go = (id: string): string => {
-    if (visited.has(id)) return 'NULL';
-    visited.add(id);
-    const n = getNode(id);
-    if (!n) return 'NULL';
-    let r = '';
-    if (n.kind === 'sensor') {
-      const num = sensorNum.get(n.sensor.id);
-      r = num === undefined ? 'NULL' : `v${num}`;
-    } else if (n.kind === 'const') {
-      r = String(n.value);
-    } else if (n.kind === 'actuator') {
-      r = 'NULL';
-    } else {
-      const args = Array.from({ length: n.operation.inputs }, (_, i) => {
-        const e = inEdge(id, i);
-        return e ? go(e.from) : 'NULL';
-      });
-      switch (n.operation.type) {
-        case 'ADD':      r = `(${args[0]} + ${args[1]})`; break;
-        case 'SUBTRACT': r = `(${args[0]} - ${args[1]})`; break;
-        case 'MULTIPLY': r = `(${args[0]} * ${args[1]})`; break;
-        case 'DIVIDE':   r = `(${args[0]} / ${args[1]})`; break;
-        case 'GT':  r = `(${args[0]} > ${args[1]})`;  break;
-        case 'LT':  r = `(${args[0]} < ${args[1]})`;  break;
-        case 'GTE': r = `(${args[0]} >= ${args[1]})`; break;
-        case 'LTE': r = `(${args[0]} <= ${args[1]})`; break;
-        case 'EQ':  r = `(${args[0]} = ${args[1]})`;  break;
-        case 'NEQ': r = `(${args[0]} != ${args[1]})`; break;
-        case 'AND': r = `(${args[0]} AND ${args[1]})`; break;
-        case 'OR':  r = `(${args[0]} OR ${args[1]})`;  break;
-        case 'NOT': r = `(NOT ${args[0]})`;            break;
-        case 'IF':  r = `IF(${args[0]}, ${args[1]}, ${args[2]})`; break;
-      }
-    }
-    visited.delete(id);
-    return r;
-  };
-
-  // Что ведёт в актуаторы — не condition
-  const actuatorIds = new Set(nodes.filter((n) => n.kind === 'actuator').map((n) => n.id));
-  const reachActuator = new Set<string>();
-  const mark = (id: string) => {
-    if (reachActuator.has(id)) return;
-    reachActuator.add(id);
-    for (const e of edges.filter((ed) => ed.to === id)) mark(e.from);
-  };
-  for (const a of actuatorIds) for (const e of edges.filter((ed) => ed.to === a)) mark(e.from);
-
-  const conditionRoots = nodes.filter(
-    (n) => !reachActuator.has(n.id) && !actuatorIds.has(n.id) && edges.some((e) => e.from === n.id)
-  );
-
-  const parts = conditionRoots
-    .map((r) => go(r.id))
-    .filter((s) => s && s !== 'NULL');
-
-  if (parts.length === 0) return '';
-  if (parts.length === 1) return parts[0];
-  return parts.map((p) => `(${p})`).join(' AND ');
-}
-
 export function graphToScenario(
   nodes: GraphNode[],
   edges: Edge[],
-  opts: SerializeOptions = {}
+  opts: SerializeOptions = {},
+  scenarioTags: Tag[] = []
 ): Scenario {
   const getNode = (id: string) => nodes.find((n) => n.id === id);
   const inEdge = (id: string, idx: number) =>
     edges.find((e) => e.to === id && e.inputIndex === idx);
 
-  // 1. Найти актуаторы, в которые что-то входит
   const actuatorNodes = nodes.filter((n): n is ActuatorNode => n.kind === 'actuator');
   const activeActuators = actuatorNodes.filter(a => edges.some(e => e.to === a.id));
 
-  // 2. Корень условия — узел, который напрямую подаёт в актуатор
   const conditionRoots = new Set<string>();
   for (const a of activeActuators) {
     for (const e of edges.filter(ed => ed.to === a.id)) {
@@ -211,7 +156,6 @@ export function graphToScenario(
     }
   }
 
-  // 3. Компилятор одного узла
   const sensorNum = buildSensorNumMap(nodes, edges);
   const visited = new Set<string>();
 
@@ -256,7 +200,6 @@ export function graphToScenario(
     return result;
   };
 
-  // 4. Компилируем все корни
   const conditionExprs = Array.from(conditionRoots)
     .map(id => compile(id))
     .filter(s => s && s !== 'NULL' && s !== '/* cycle */');
@@ -267,7 +210,6 @@ export function graphToScenario(
       ? conditionExprs[0]
       : conditionExprs.map(e => `(${e})`).join(' AND ');
 
-  // 5. Собираем сенсоры
   const conditionSensors: ConditionSensor[] = Array.from(sensorNum.entries())
     .sort((a, b) => a[1] - b[1])
     .map(([sensorId, num]) => {
@@ -277,7 +219,6 @@ export function graphToScenario(
     })
     .filter((x): x is ConditionSensor => x !== null);
 
-  // 6. Актуаторы
   const actionActuators: ActionActuator[] = activeActuators.map((a, i) => ({
     id: a.actuator.id,
     actuator: a.actuator,
@@ -295,7 +236,7 @@ export function graphToScenario(
     actions: actionActuators.length
       ? [{ id: 0, compiledExpression: '', actionActuators }]
       : [],
-    tags: [],
+    tags: scenarioTags,
   };
 }
 
@@ -309,14 +250,8 @@ interface FlowBuilderProps {
   scenarioMeta?: SerializeOptions;
 }
 
-const DEFAULT_SENSORS: Sensor[] = [
-  { id: 1, name: 'Temp Sensor', jwt: '...', mqttTopic: 'home/temp', houseId: 1, value: 22.5, storesLog: true, online: true },
-  { id: 2, name: 'Humidity',    jwt: '...', mqttTopic: 'home/hum',  houseId: 1, value: 45,   storesLog: true, online: true },
-];
-const DEFAULT_ACTUATORS: Actuator[] = [
-  { id: 1, name: 'Living Room Light', jwt: '...', mqttTopic: 'home/light1', houseId: 1, online: true },
-  { id: 2, name: 'AC Unit',           jwt: '...', mqttTopic: 'home/ac',     houseId: 1, online: true },
-];
+const DEFAULT_SENSORS: Sensor[] = [];
+const DEFAULT_ACTUATORS: Actuator[] = [];
 
 export default function FlowBuilder({
   sensors = DEFAULT_SENSORS,
@@ -324,43 +259,36 @@ export default function FlowBuilder({
   onScenarioChange,
   scenarioMeta,
 }: FlowBuilderProps) {
-
-
-  const [saving, setSaving] = useState(false);
-  const [saveError, setSaveError] = useState<string | null>(null);
-
-  const saveScenario = async () => {
-    setSaving(true);
-    setSaveError(null);
-    try {
-      const res = await fetch('/api/scenarios/create', {
-        method: 'POST',
-        headers: { 'Content-Type': 'application/json' },
-        credentials: 'include',                 // если JWT в cookie
-        // или: headers: { 'Content-Type': 'application/json',
-        //                 'Authorization': `Bearer ${token}` }
-        body: JSON.stringify(scenario),
-      });
-
-      if (!res.ok) {
-        const text = await res.text();
-        throw new Error(`${res.status} ${res.statusText}: ${text}`);
-      }
-
-      const created = await res.json();         // предполагаем, что сервер вернул Scenario
-      onScenarioChange?.(created);              // или отдельный onSaved(created)
-    } catch (e: any) {
-      setSaveError(e.message ?? 'Network error');
-    } finally {
-      setSaving(false);
-    }
-  };
   const [nodes, setNodes] = useState<GraphNode[]>([]);
   const [edges, setEdges] = useState<Edge[]>([]);
   const [dragging, setDragging] = useState<{ id: string; offsetX: number; offsetY: number } | null>(null);
   const [connecting, setConnecting] = useState<{ from: string; mouseX: number; mouseY: number } | null>(null);
   const [newNumber, setNewNumber] = useState('0');
   const canvasRef = useRef<HTMLDivElement>(null);
+
+  // Фильтр и теги
+  const [filterTag, setFilterTag] = useState<string>('');
+  const [availableTags, setAvailableTags] = useState<Tag[]>([]);
+  const [scenarioTags, setScenarioTags] = useState<Tag[]>([]);
+
+  // Сохранение
+  const [saving, setSaving] = useState(false);
+  const [saveError, setSaveError] = useState<string | null>(null);
+  const [saveSuccess, setSaveSuccess] = useState<string | null>(null);
+
+  useEffect(() => {
+    fetch('/api/tags', { credentials: 'include' })
+      .then(r => r.ok ? r.json() : [])
+      .then(data => setAvailableTags(Array.isArray(data) ? data : []))
+      .catch(() => setAvailableTags([]));
+  }, []);
+
+  const filteredSensors = sensors.filter(s => 
+    !filterTag || s.tags?.some(t => `${t.tagClass}:${t.name}` === filterTag)
+  );
+  const filteredActuators = actuators.filter(a => 
+    !filterTag || a.tags?.some(t => `${t.tagClass}:${t.name}` === filterTag)
+  );
 
   const getNode = useCallback((id: string) => nodes.find((n) => n.id === id), [nodes]);
 
@@ -445,13 +373,11 @@ export default function FlowBuilder({
       ? { ...n, raw, value: isNaN(v) ? 0 : v } : n));
   };
 
-  // === итоговый Scenario ===
   const scenario = useMemo(
-    () => graphToScenario(nodes, edges, scenarioMeta),
-    [nodes, edges, scenarioMeta]
+    () => graphToScenario(nodes, edges, scenarioMeta, scenarioTags),
+    [nodes, edges, scenarioMeta, scenarioTags]
   );
 
-  // сообщаем наружу
   useEffect(() => {
     onScenarioChange?.(scenario);
   }, [scenario, onScenarioChange]);
@@ -464,179 +390,269 @@ export default function FlowBuilder({
     return `M ${p1.x} ${p1.y} C ${p1.x + dx} ${p1.y}, ${p2.x - dx} ${p2.y}, ${p2.x} ${p2.y}`;
   };
 
+  const saveScenario = async () => {
+    if (scenario.conditions.length === 0) {
+      setSaveError('Добавьте хотя бы одно условие');
+      return;
+    }
+    if (scenario.actions.length === 0) {
+      setSaveError('Добавьте хотя бы один актуатор');
+      return;
+    }
+
+    setSaving(true); setSaveError(null); setSaveSuccess(null);
+    try {
+      const res = await fetch('/api/scenarios/create', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        credentials: 'include',
+        body: JSON.stringify(scenario),
+      });
+      if (!res.ok) throw new Error(await res.text() || 'Ошибка сохранения');
+      setSaveSuccess('Сценарий успешно сохранен!');
+      onScenarioChange?.(scenario);
+    } catch (e: any) {
+      setSaveError(e.message);
+    } finally {
+      setSaving(false);
+    }
+  };
+
   return (
-    <div className="flow-builder">
-      {/* ===== Left palette ===== */}
-      <div className="palette">
-        <div className="palette-section">
-          <h3>📡 Sensors</h3>
-          <div className="palette-list">
-            {sensors.map((s) => (
-              <div key={s.id} className="palette-item sensor-item" draggable
-                   onDragStart={(e) => onPaletteDragStart(e, 'sensor', s)}>
-                <span className={`dot ${s.online ? 'online' : 'offline'}`} />
-                <div className="item-info">
-                  <div className="item-name">{s.name}</div>
-                  <div className="item-meta">house : {s.houseId}</div>
-                </div>
-              </div>
-            ))}
-          </div>
-        </div>
-        <div className="palette-section">
-          <h3>⚙️ Actuators</h3>
-          <div className="palette-list">
-            {actuators.map((a) => (
-              <div key={a.id} className="palette-item actuator-item" draggable
-                   onDragStart={(e) => onPaletteDragStart(e, 'actuator', a)}>
-                <span className={`dot ${a.online ? 'online' : 'offline'}`} />
-                <div className="item-info">
-                  <div className="item-name">{a.name}</div>
-                  <div className="item-meta">house : {a.houseId}</div>
-                </div>
-              </div>
-            ))}
-          </div>
-        </div>
-        <div className="palette-section">
-          <h3>🔢 Numbers</h3>
-          <div className="palette-list">
-            <div className="num-add">
-              <input type="number" step="any" value={newNumber}
-                     onChange={(e) => setNewNumber(e.target.value)}
-                     className="num-input" placeholder="e.g. 3.14" />
-              <button onClick={addNumberNode} className="num-add-btn">Add</button>
-            </div>
-            <div className="palette-item const-item" draggable
-                 onDragStart={(e) => onPaletteDragStart(e, 'const', '0')}>
-              <div className="item-info">
-                <div className="item-name">Number (0)</div>
-                <div className="item-meta">drag to canvas</div>
-              </div>
-            </div>
-          </div>
-        </div>
-      </div>
-
-      {/* ===== Canvas ===== */}
-      <div ref={canvasRef} className="canvas"
-           onDragOver={onCanvasDragOver} onDrop={onCanvasDrop}
-           onMouseMove={onCanvasMouseMove} onMouseUp={onCanvasMouseUp}
-           onMouseLeave={onCanvasMouseUp}>
-        <svg className="edges">
-          {edges.map((e) => (
-            <path key={e.id} d={edgePath(e.from, e.to, e.inputIndex)}
-                  className="edge-path" onClick={() => deleteEdge(e.id)} />
-          ))}
-          {connecting && (() => {
-            const f = getNode(connecting.from);
-            if (!f) return null;
-            const p1 = outputPos(f);
-            const dx = Math.abs(connecting.mouseX - p1.x) / 2;
-            return <path d={`M ${p1.x} ${p1.y} C ${p1.x + dx} ${p1.y}, ${connecting.mouseX - dx} ${connecting.mouseY}, ${connecting.mouseX} ${connecting.mouseY}`} className="edge-path preview" />;
-          })()}
-        </svg>
-
-        {nodes.map((n) => {
-          if (n.kind === 'sensor') return (
-            <div key={n.id} className="node sensor-node" style={{ left: n.x, top: n.y }}
-                 onMouseDown={(e) => onNodeMouseDown(e, n)}>
-              <div className="node-header">
-                <span className="badge">SENSOR</span>
-                <button className="del" onClick={() => deleteNode(n.id)}>×</button>
-              </div>
-              <div className="node-title">{n.sensor.name}</div>
-              <div className="node-body"><span>value = {n.sensor.value ?? 'null'}</span></div>
-              <div className="port output" onMouseDown={(e) => startConnect(e, n.id)} />
-            </div>
-          );
-          if (n.kind === 'actuator') return (
-            <div key={n.id} className="node actuator-node" style={{ left: n.x, top: n.y }}
-                 onMouseDown={(e) => onNodeMouseDown(e, n)}>
-              <div className="node-header">
-                <span className="badge">ACTUATOR</span>
-                <button className="del" onClick={() => deleteNode(n.id)}>×</button>
-              </div>
-              <div className="node-title">{n.actuator.name}</div>
-              <div className="node-body">set(x)</div>
-              <div className="port input" onMouseUp={(e) => finishConnect(e, n.id, 0)} />
-            </div>
-          );
-          if (n.kind === 'const') return (
-            <div key={n.id} className="node const-node" style={{ left: n.x, top: n.y }}
-                 onMouseDown={(e) => onNodeMouseDown(e, n)}>
-              <div className="node-header">
-                <span className="badge">NUMBER</span>
-                <button className="del" onClick={() => deleteNode(n.id)}>×</button>
-              </div>
-              <div className="node-body">
-                <input type="number" step="any" className="const-input" value={n.raw}
-                       onChange={(e) => updateConstValue(n.id, e.target.value)}
-                       onMouseDown={(e) => e.stopPropagation()} />
-              </div>
-              <div className="port output" onMouseDown={(e) => startConnect(e, n.id)} />
-            </div>
-          );
-          return (
-            <div key={n.id} className={`node operation-node cat-${n.operation.category}`}
-                 style={{ left: n.x, top: n.y }} onMouseDown={(e) => onNodeMouseDown(e, n)}>
-              <div className="node-header">
-                <span className="badge">{n.operation.category.toUpperCase()}</span>
-                <button className="del" onClick={() => deleteNode(n.id)}>×</button>
-              </div>
-              <div className="node-title">{n.operation.label}</div>
-              <div className="node-body">
-                {Array.from({ length: n.operation.inputs }, (_, i) => (
-                  <div key={i} className="input-row">in{i}</div>
-                ))}
-              </div>
-              {Array.from({ length: n.operation.inputs }, (_, i) => (
-                <div key={i} className="port input multi"
-                     style={{ top: 30 + (60 / (n.operation.inputs + 1)) * (i + 1) }}
-                     onMouseUp={(e) => finishConnect(e, n.id, i)} />
+    <div style={{ display: 'flex', flexDirection: 'column', height: '100vh' }}>
+      
+      {/* Основная рабочая область */}
+      <div className="flow-builder" style={{ flex: 1 }}>
+        
+        {/* ===== Left palette ===== */}
+        <div className="palette">
+          <div className="palette-section" style={{ marginBottom: 16 }}>
+            <h3>🏷️ Фильтр по тегу</h3>
+            <select 
+              value={filterTag} 
+              onChange={e => setFilterTag(e.target.value)}
+              style={{ width: '100%', padding: 8, background: '#0f1117', border: '1px solid #2a2f3e', color: '#fff', borderRadius: 6 }}
+            >
+              <option value="">Все устройства</option>
+              {availableTags.map(t => (
+                <option key={t.id} value={`${t.tagClass}:${t.name}`}>{t.tagClass}:{t.name}</option>
               ))}
-              <div className="port output" onMouseDown={(e) => startConnect(e, n.id)} />
-            </div>
-          );
-        })}
-      </div>
+            </select>
+          </div>
 
-      {/* ===== Right palette ===== */}
-      <div className="palette">
-        <div className="palette-section">
-          <h3>🧠 Operations</h3>
-          <div className="palette-list">
-            {OPERATIONS.map((op) => (
-              <div key={op.type} className={`palette-item op-item cat-${op.category}`} draggable
-                   onDragStart={(e) => onPaletteDragStart(e, 'operation', op)}>
+          <div className="palette-section">
+            <h3>📡 Sensors</h3>
+            <div className="palette-list">
+              {filteredSensors.map((s) => (
+                <div key={s.id} className="palette-item sensor-item" draggable
+                     onDragStart={(e) => onPaletteDragStart(e, 'sensor', s)}>
+                  <span className={`dot ${s.online ? 'online' : 'offline'}`} />
+                  <div className="item-info">
+                    <div className="item-name">{s.name}</div>
+                    <div className="item-meta">house : {s.houseId}</div>
+                  </div>
+                </div>
+              ))}
+              {filteredSensors.length === 0 && <div style={{ color: '#666', fontSize: 12 }}>Нет сенсоров</div>}
+            </div>
+          </div>
+
+          <div className="palette-section">
+            <h3>⚙️ Actuators</h3>
+            <div className="palette-list">
+              {filteredActuators.map((a) => (
+                <div key={a.id} className="palette-item actuator-item" draggable
+                     onDragStart={(e) => onPaletteDragStart(e, 'actuator', a)}>
+                  <span className={`dot ${a.online ? 'online' : 'offline'}`} />
+                  <div className="item-info">
+                    <div className="item-name">{a.name}</div>
+                    <div className="item-meta">house : {a.houseId}</div>
+                  </div>
+                </div>
+              ))}
+              {filteredActuators.length === 0 && <div style={{ color: '#666', fontSize: 12 }}>Нет актуаторов</div>}
+            </div>
+          </div>
+
+          <div className="palette-section">
+            <h3>🔢 Numbers</h3>
+            <div className="palette-list">
+              <div className="num-add">
+                <input type="number" step="any" value={newNumber}
+                       onChange={(e) => setNewNumber(e.target.value)}
+                       className="num-input" placeholder="e.g. 3.14" />
+                <button onClick={addNumberNode} className="num-add-btn">Add</button>
+              </div>
+              <div className="palette-item const-item" draggable
+                   onDragStart={(e) => onPaletteDragStart(e, 'const', '0')}>
                 <div className="item-info">
-                  <div className="item-name">{op.label}</div>
-                  <div className="item-meta">{op.inputs} in · {op.outputs} out</div>
+                  <div className="item-name">Number (0)</div>
+                  <div className="item-meta">drag to canvas</div>
                 </div>
               </div>
-            ))}
+            </div>
           </div>
         </div>
-        <div className="palette-section">
-          <h3>💾 Save</h3>
-          <button
-            className="num-add-btn"
-            onClick={saveScenario}
-            disabled={saving || scenario.conditions.length === 0}
-            style={{ width: '100%', padding: '10px' }}
-          >
-            {saving ? 'Saving…' : 'Save scenario'}
-          </button>
-          {saveError && (
-            <div style={{ color: '#ef4444', fontSize: 12, marginTop: 8 }}>
-              {saveError}
+
+        {/* ===== Canvas ===== */}
+        <div ref={canvasRef} className="canvas"
+             onDragOver={onCanvasDragOver} onDrop={onCanvasDrop}
+             onMouseMove={onCanvasMouseMove} onMouseUp={onCanvasMouseUp}
+             onMouseLeave={onCanvasMouseUp}>
+          <svg className="edges">
+            {edges.map((e) => (
+              <path key={e.id} d={edgePath(e.from, e.to, e.inputIndex)}
+                    className="edge-path" onClick={() => deleteEdge(e.id)} />
+            ))}
+            {connecting && (() => {
+              const f = getNode(connecting.from);
+              if (!f) return null;
+              const p1 = outputPos(f);
+              const dx = Math.abs(connecting.mouseX - p1.x) / 2;
+              return <path d={`M ${p1.x} ${p1.y} C ${p1.x + dx} ${p1.y}, ${connecting.mouseX - dx} ${connecting.mouseY}, ${connecting.mouseX} ${connecting.mouseY}`} className="edge-path preview" />;
+            })()}
+          </svg>
+
+          {nodes.map((n) => {
+            if (n.kind === 'sensor') return (
+              <div key={n.id} className="node sensor-node" style={{ left: n.x, top: n.y }}
+                   onMouseDown={(e) => onNodeMouseDown(e, n)}>
+                <div className="node-header">
+                  <span className="badge">SENSOR</span>
+                  <button className="del" onClick={() => deleteNode(n.id)}>×</button>
+                </div>
+                <div className="node-title">{n.sensor.name}</div>
+                <div className="node-body"><span>value = {n.sensor.value ?? 'null'}</span></div>
+                <div className="port output" onMouseDown={(e) => startConnect(e, n.id)} />
+              </div>
+            );
+            if (n.kind === 'actuator') return (
+              <div key={n.id} className="node actuator-node" style={{ left: n.x, top: n.y }}
+                   onMouseDown={(e) => onNodeMouseDown(e, n)}>
+                <div className="node-header">
+                  <span className="badge">ACTUATOR</span>
+                  <button className="del" onClick={() => deleteNode(n.id)}>×</button>
+                </div>
+                <div className="node-title">{n.actuator.name}</div>
+                <div className="node-body">set(x)</div>
+                <div className="port input" onMouseUp={(e) => finishConnect(e, n.id, 0)} />
+              </div>
+            );
+            if (n.kind === 'const') return (
+              <div key={n.id} className="node const-node" style={{ left: n.x, top: n.y }}
+                   onMouseDown={(e) => onNodeMouseDown(e, n)}>
+                <div className="node-header">
+                  <span className="badge">NUMBER</span>
+                  <button className="del" onClick={() => deleteNode(n.id)}>×</button>
+                </div>
+                <div className="node-body">
+                  <input type="number" step="any" className="const-input" value={n.raw}
+                         onChange={(e) => updateConstValue(n.id, e.target.value)}
+                         onMouseDown={(e) => e.stopPropagation()} />
+                </div>
+                <div className="port output" onMouseDown={(e) => startConnect(e, n.id)} />
+              </div>
+            );
+            return (
+              <div key={n.id} className={`node operation-node cat-${n.operation.category}`}
+                   style={{ left: n.x, top: n.y }} onMouseDown={(e) => onNodeMouseDown(e, n)}>
+                <div className="node-header">
+                  <span className="badge">{n.operation.category.toUpperCase()}</span>
+                  <button className="del" onClick={() => deleteNode(n.id)}>×</button>
+                </div>
+                <div className="node-title">{n.operation.label}</div>
+                <div className="node-body">
+                  {Array.from({ length: n.operation.inputs }, (_, i) => (
+                    <div key={i} className="input-row">in{i}</div>
+                  ))}
+                </div>
+                {Array.from({ length: n.operation.inputs }, (_, i) => (
+                  <div key={i} className="port input multi"
+                       style={{ top: 30 + (60 / (n.operation.inputs + 1)) * (i + 1) }}
+                       onMouseUp={(e) => finishConnect(e, n.id, i)} />
+                ))}
+                <div className="port output" onMouseDown={(e) => startConnect(e, n.id)} />
+              </div>
+            );
+          })}
+        </div>
+
+        {/* ===== Right palette ===== */}
+        <div className="palette">
+          <div className="palette-section">
+            <h3>🧠 Operations</h3>
+            <div className="palette-list">
+              {OPERATIONS.map((op) => (
+                <div key={op.type} className={`palette-item op-item cat-${op.category}`} draggable
+                     onDragStart={(e) => onPaletteDragStart(e, 'operation', op)}>
+                  <div className="item-info">
+                    <div className="item-name">{op.label}</div>
+                    <div className="item-meta">{op.inputs} in · {op.outputs} out</div>
+                  </div>
+                </div>
+              ))}
             </div>
-          )}
+          </div>
+
+          <div className="palette-section">
+            <h3>🏷️ Теги сценария</h3>
+            <div style={{ display: 'flex', flexWrap: 'wrap', gap: 6, marginBottom: 12 }}>
+              {scenarioTags.map((t, i) => (
+                <span key={i} style={{ background: '#1e2a44', border: '1px solid #3a4257', padding: '4px 10px', borderRadius: 12, fontSize: 12, color: '#e6e9ef', display: 'flex', alignItems: 'center', gap: 6 }}>
+                  {t.tagClass}:{t.name}
+                  <button onClick={() => setScenarioTags(prev => prev.filter((_, idx) => idx !== i))} style={{ background: 'transparent', border: 'none', color: '#f87171', cursor: 'pointer' }}>×</button>
+                </span>
+              ))}
+              {scenarioTags.length === 0 && <span style={{ color: '#666', fontSize: 12 }}>Нет тегов</span>}
+            </div>
+            <select 
+              onChange={e => {
+                const tag = availableTags.find(t => `${t.tagClass}:${t.name}` === e.target.value);
+                if (tag && !scenarioTags.some(st => st.id === tag.id)) {
+                  setScenarioTags(prev => [...prev, tag]);
+                }
+                e.target.value = '';
+              }}
+              style={{ width: '100%', padding: 8, background: '#0f1117', border: '1px solid #2a2f3e', color: '#fff', borderRadius: 6 }}
+            >
+              <option value="">+ Добавить тег</option>
+              {availableTags.map(t => (
+                <option key={t.id} value={`${t.tagClass}:${t.name}`}>{t.tagClass}:{t.name}</option>
+              ))}
+            </select>
+          </div>
         </div>
-        <div className="palette-section">
-          <h3>📜 Scenario JSON</h3>
-          <pre className="compiled">{JSON.stringify(scenario, null, 2)}</pre>
-        </div>
+      </div>
+
+      {/* ===== Нижняя панель с кнопкой сохранения ===== */}
+      <div style={{ 
+        padding: '16px 24px', 
+        background: '#161922', 
+        borderTop: '1px solid #2a2f3e',
+        display: 'flex',
+        alignItems: 'center',
+        gap: 16
+      }}>
+        <button
+          onClick={saveScenario}
+          disabled={saving}
+          style={{
+            padding: '12px 32px',
+            background: '#4ade80',
+            color: '#0f1117',
+            border: 'none',
+            borderRadius: '8px',
+            fontWeight: 'bold',
+            fontSize: '16px',
+            cursor: saving ? 'not-allowed' : 'pointer',
+            opacity: saving ? 0.7 : 1
+          }}
+        >
+          {saving ? 'Сохранение...' : '💾 Сохранить сценарий'}
+        </button>
+
+        {saveError && <div style={{ color: '#ef4444', fontSize: 14 }}>{saveError}</div>}
+        {saveSuccess && <div style={{ color: '#4ade80', fontSize: 14 }}>{saveSuccess}</div>}
       </div>
     </div>
   );

@@ -372,3 +372,83 @@ body {
   opacity: 0.5;
   cursor: not-allowed;
 }
+/* Табы */
+.tab-btn {
+  padding: 8px 16px;
+  background: #1f2330;
+  border: 1px solid #2a2f3e;
+  color: #8b93a7;
+  border-radius: 6px;
+  cursor: pointer;
+  font-weight: 600;
+  transition: all 0.2s;
+}
+.tab-btn:hover { background: #262b3a; color: #e6e9ef; }
+.tab-btn.active { background: #60a5fa; color: #0f1117; border-color: #60a5fa; }
+
+/* Форма логина */
+.auth-input {
+  width: 100%;
+  padding: 10px;
+  background: #0f1117;
+  border: 1px solid #2a2f3e;
+  border-radius: 6px;
+  color: #fff;
+  outline: none;
+}
+.auth-input:focus { border-color: #60a5fa; }
+.auth-btn-primary {
+  width: 100%;
+  padding: 10px;
+  background: #60a5fa;
+  color: #0f1117;
+  border: none;
+  border-radius: 6px;
+  font-weight: 700;
+  cursor: pointer;
+}
+
+/* Таблица устройств */
+.device-table-container {
+  background: #161922;
+  border: 1px solid #2a2f3e;
+  border-radius: 12px;
+  overflow: hidden;
+  margin-bottom: 24px;
+}
+.device-table {
+  width: 100%;
+  border-collapse: collapse;
+}
+.device-table th {
+  background: #1f2330;
+  color: #8b93a7;
+  text-align: left;
+  padding: 12px;
+  font-size: 12px;
+  text-transform: uppercase;
+}
+.device-table td {
+  padding: 12px;
+  border-top: 1px solid #2a2f3e;
+  color: #e6e9ef;
+  font-size: 13px;
+}
+.device-tag {
+  display: inline-block;
+  background: #2a2f3e;
+  color: #e6e9ef;
+  padding: 2px 8px;
+  border-radius: 12px;
+  font-size: 11px;
+  margin-right: 4px;
+}
+.action-btn {
+  background: transparent;
+  border: none;
+  cursor: pointer;
+  font-size: 14px;
+  padding: 4px 8px;
+  border-radius: 4px;
+}
+.action-btn:hover { background: #2a2f3e; }

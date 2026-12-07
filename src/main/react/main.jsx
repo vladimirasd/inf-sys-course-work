@@ -8,13 +8,13 @@ import DevicesList from './DevicesList';
 import './App.css';
 
 function Root() {
-  const [view, setView] = useState('login');
+  const [isAuthenticated, setIsAuthenticated] = useState(false);
+  const [view, setView] = useState('flow'); // По умолчанию после входа открываем flow
   const [activeHouse, setActiveHouse] = useState(null);
   const [sensors, setSensors] = useState([]);
   const [actuators, setActuators] = useState([]);
   const [devicesLoading, setDevicesLoading] = useState(false);
 
-  // Загрузка устройств
   const loadDevices = async () => {
     setDevicesLoading(true);
     try {
@@ -22,10 +22,8 @@ function Root() {
         fetch('/api/sensors/', { credentials: 'include' }),
         fetch('/api/actuators/', { credentials: 'include' }),
       ]);
-
       const sData = sRes.ok ? await sRes.json() : [];
       const aData = aRes.ok ? await aRes.json() : [];
-
       setSensors(Array.isArray(sData) ? sData : []);
       setActuators(Array.isArray(aData) ? aData : []);
     } catch (e) {
@@ -35,53 +33,65 @@ function Root() {
     }
   };
 
-  // Загружаем устройства сразу при загрузке и при переходе на devices/flow
   useEffect(() => {
-    if (view === 'deviceslist' || view === 'flow') {
+    if (isAuthenticated && (view === 'deviceslist' || view === 'flow')) {
       loadDevices();
     }
-  }, [view]);
+  }, [view, isAuthenticated]);
 
+  // Если не авторизован — показываем только форму
+  if (!isAuthenticated) {
+    return (
+      <div style={{ minHeight: '100vh', display: 'flex', alignItems: 'center', justifyContent: 'center', background: '#0f1117' }}>
+        <AuthForm onLoginSuccess={() => setIsAuthenticated(true)} />
+      </div>
+    );
+  }
+
+  // Если авторизован — показываем интерфейс с табами
   return (
-    <>
-      <div style={{ position: 'fixed', bottom: 12, right: 12, zIndex: 9999, display: 'flex', gap: 8 }}>
-        <button onClick={() => setView('login')}>Login</button>
-        <button onClick={() => setView('houses')}>Houses</button>
-        <button onClick={() => setView('devices')}>Add Device</button>
-        <button onClick={() => setView('deviceslist')}>All Devices</button>
-        <button onClick={() => setView('flow')}>FlowBuilder</button>
-        <button onClick={loadDevices}>↻ Reload</button>
+    <div style={{ height: '100vh', display: 'flex', flexDirection: 'column' }}>
+      {/* Верхняя панель с табами */}
+      <div style={{ display: 'flex', gap: 8, padding: '10px 20px', background: '#161922', borderBottom: '1px solid #2a2f3e' }}>
+        <button className={`tab-btn ${view === 'flow' ? 'active' : ''}`} onClick={() => setView('flow')}>FlowBuilder</button>
+        <button className={`tab-btn ${view === 'devices' ? 'active' : ''}`} onClick={() => setView('devices')}>Add Device</button>
+        <button className={`tab-btn ${view === 'deviceslist' ? 'active' : ''}`} onClick={() => setView('deviceslist')}>All Devices</button>
+        <button className={`tab-btn ${view === 'houses' ? 'active' : ''}`} onClick={() => setView('houses')}>Houses</button>
+        <div style={{ flex: 1 }} />
+        <button className="tab-btn" onClick={loadDevices}>↻ Reload</button>
+        <button className="tab-btn" onClick={() => setIsAuthenticated(false)}>Logout</button>
       </div>
 
-      {view === 'login' && <AuthForm />}
+      {/* Контент */}
+      <div style={{ flex: 1, overflow: 'auto' }}>
+        {view === 'houses' && (
+          <div style={{ maxWidth: 480, margin: '40px auto' }}>
+            <HousePanel
+              onHouseCreated={(h) => console.log('Created:', h)}
+              onHouseSelected={(h) => setActiveHouse(h)}
+            />
+          </div>
+        )}
 
-      {view === 'houses' && (
-        <div style={{ maxWidth: 480, margin: '40px auto' }}>
-          <HousePanel
-            onHouseCreated={(h) => console.log('Created:', h)}
-            onHouseSelected={(h) => setActiveHouse(h)}
+        {view === 'devices' && (
+          <div style={{ maxWidth: 700, margin: '40px auto' }}>
+            <DeviceForm onCreated={() => loadDevices()} />
+          </div>
+        )}
+
+        {view === 'deviceslist' && <DevicesList />}
+
+        {view === 'flow' && (
+          <FlowBuilder
+            sensors={sensors}
+            actuators={actuators}
+            loading={devicesLoading}
+            scenarioMeta={{ name: activeHouse ? `Scenario in ${activeHouse.name}` : 'New scenario' }}
+            onScenarioChange={(s) => console.log('Scenario:', s)}
           />
-        </div>
-      )}
-
-      {view === 'devices' && (
-        <div style={{ maxWidth: 700, margin: '40px auto' }}>
-          <DeviceForm onCreated={() => loadDevices()} />
-        </div>
-      )}
-
-      {view === 'deviceslist' && <DevicesList />}
-
-      {view === 'flow' && (
-        <FlowBuilder
-          sensors={sensors}
-          actuators={actuators}
-          loading={devicesLoading}
-          scenarioMeta={{ name: activeHouse ? `Scenario in ${activeHouse.name}` : 'New scenario' }}
-          onScenarioChange={(s) => console.log('Scenario:', s)}
-        />
-      )}
-    </>
+        )}
+      </div>
+    </div>
   );
 }
 
