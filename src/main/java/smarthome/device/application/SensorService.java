@@ -83,7 +83,13 @@ public class SensorService extends BaseService<Sensor> {
         sensor.setJwt(jwt);
         sensor.setMqttTopic(cur_mqtt);
 
-        return repository.save(sensor);
+        Sensor saved = repository.save(sensor);
+
+        if (sensor.getTags() != null && !sensor.getTags().isEmpty()) {
+            saved.setTags(sensor.getTags());
+        }
+        
+        return repository.save(saved); 
     }
 
     @Override

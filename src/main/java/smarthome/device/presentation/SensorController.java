@@ -9,6 +9,7 @@ import smarthome.device.presentation.dto.DeviceCreateDTO;
 import smarthome.device.presentation.dto.DeviceDTO;
 import smarthome.device.presentation.dto.DeviceUpdateDTO;
 import smarthome.device.presentation.mapper.SensorDtoMapper;
+import smarthome.tag.infrastructure.TagRepository;
 import smarthome.device.domain.Sensor;
 import smarthome.user.domain.User;
 
@@ -21,7 +22,8 @@ import java.util.Optional;
 public class SensorController {
     private final SensorService sensorService;
     private final SensorDtoMapper mapper;
-
+    private final TagRepository tagRepository;
+    
     @GetMapping("/")
     public List<Sensor> list(@RequestParam(required = false) Long houseId,
                                @AuthenticationPrincipal UserDetails currentUser) {
@@ -41,11 +43,11 @@ public class SensorController {
     }
 
     @PostMapping("/")
-    public DeviceDTO create(@RequestBody DeviceCreateDTO dto, @AuthenticationPrincipal UserDetails currentUser) {
+    public DeviceDTO create(@RequestBody DeviceCreateDTO dto,
+                            @AuthenticationPrincipal UserDetails currentUser) {
         User user = (User) currentUser;
         Sensor sensor = mapper.toDomain(dto);
         sensor.setOnline(false);
-
         return mapper.toDto(sensorService.create(sensor, user));
     }
 

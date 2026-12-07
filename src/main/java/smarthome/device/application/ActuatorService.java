@@ -4,6 +4,7 @@ import lombok.RequiredArgsConstructor;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 import smarthome.device.domain.Actuator;
+import smarthome.device.domain.Sensor;
 import smarthome.device.infrastructure.ActuatorRepository;
 import smarthome.house.domain.House;
 import smarthome.house.infrastructure.HouseRepository;
@@ -84,7 +85,13 @@ public class ActuatorService extends BaseService<Actuator> {
         actuator.setJwt(jwt);
         actuator.setMqttTopic(cur_mqtt);
 
-        return repository.save(actuator);
+        Actuator saved = repository.save(actuator);
+
+        if (actuator.getTags() != null && !actuator.getTags().isEmpty()) {
+            saved.setTags(actuator.getTags());
+        }
+        
+        return repository.save(saved); 
     }
 
     @Override

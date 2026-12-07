@@ -1,4 +1,7 @@
 package smarthome.device.presentation.dto;
 
-public record DeviceCreateDTO(String name, String mqttTopic, Long houseId) {
+import java.util.List;
+import smarthome.tag.domain.Tag;
+
+public record DeviceCreateDTO(String name, String mqttTopic, Long houseId, List<Tag> tags  ) {
 }

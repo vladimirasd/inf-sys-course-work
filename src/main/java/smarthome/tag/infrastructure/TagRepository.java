@@ -22,5 +22,11 @@ public class TagRepository extends BaseRepository<Tag, TagJpaEntity, TagMapper, 
         jpaRepo.delete(mapper.toJpaEntity(tag));
     }
 
+    public List<Tag> findAllByIds(List<Long> ids) {
+    return jpaRepo.findAllById(ids).stream()
+            .map(mapper::toDomain)
+            .toList();
+    }
+
 
 }
