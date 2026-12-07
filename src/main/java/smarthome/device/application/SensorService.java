@@ -2,36 +2,51 @@ package smarthome.device.application;
 
 import lombok.RequiredArgsConstructor;
 import org.springframework.stereotype.Service;
-
-import smarthome.device.domain.Actuator;
+import org.springframework.transaction.annotation.Transactional;
 import smarthome.device.domain.Sensor;
 import smarthome.device.infrastructure.SensorRepository;
+import smarthome.house.domain.House;
 import smarthome.house.infrastructure.HouseRepository;
-import smarthome.security.JWTService;
 import smarthome.shared.exception.ConstraintViolationException;
+import smarthome.shared.util.BaseService;
 import smarthome.tag.domain.Tag;
 import smarthome.user.domain.User;
 
+
+import java.util.HashSet;
 import java.util.List;
 import java.util.Optional;
 import java.util.Set;
 
 @Service
 @RequiredArgsConstructor
-public class SensorService {
+public class SensorService extends BaseService<Sensor> {
     private final SensorRepository repository;
-    private final JWTService jwtService;
     private final HouseRepository houseRepository;
 
+    @Override
+    @Transactional
     public Optional<Sensor> get(Long id, Long userId) {
         var sensor = repository.findById(id);
         return sensor.filter(s -> isAccessibleToUser(s, userId));
     }
 
+    @Override
+    @Transactional
+    public List<Sensor> list(Long userId) {
+        List<House> houses = houseRepository.findAllByParentId(userId);
+
+        return houses.stream()
+                .flatMap(h -> listByHouseId(h.getId()).stream())
+                .toList();
+    }
+
+    @Transactional
     public List<Sensor> listByHouseId(Long houseId) {
         return repository.findAllByParentId(houseId);
     }
 
+    @Transactional
     public Set<Tag> getTags(Long id, Long userId) {
         var sensor = repository.findById(id);
         if (sensor.isEmpty() || !isAccessibleToUser(sensor.get(), userId)) {
@@ -41,6 +56,35 @@ public class SensorService {
         return repository.getTags(id);
     }
 
+    @Transactional
+    public void addTag(Long sensorId, Long tagId) {
+        repository.addTag(sensorId, tagId);
+    }
+
+    @Transactional
+    public void deleteTag(Long sensorId, Long tagId) {
+        repository.deleteTag(sensorId, tagId);
+    }
+
+    @Override
+    @Transactional
+    public Sensor create(Sensor sensor, Long userId) {
+        return repository.save(sensor);
+    }
+
+    @Override
+    @Transactional
+    public Sensor update(Sensor sensor, Long userId) {
+        Optional<Sensor> currSensor = repository.findById(sensor.getId());
+        if (currSensor.isEmpty() || !isAccessibleToUser(currSensor.get(), userId)) {
+            throw new ConstraintViolationException("Сенсор не может быть обновлен");
+        }
+
+        return repository.save(sensor);
+    }
+
+    @Override
+    @Transactional
     public void delete(Long id, Long userId) {
         var sensor = repository.findById(id);
         if (sensor.isEmpty() || !isAccessibleToUser(sensor.get(), userId)) {
@@ -50,49 +94,23 @@ public class SensorService {
         repository.deleteById(id);
     }
 
+    @Transactional
+    public List<Sensor> filter(List<Long> tagIds, Long houseId, Long userId) {
+        List<Sensor> all = houseId != null ? listByHouseId(houseId) : list(userId);
+        Set<Long> wantedTags = (tagIds == null || tagIds.isEmpty())
+                ? Set.of()
+                : new HashSet<>(tagIds);
+
+        return all.stream()
+                .filter(a -> houseId == null || houseId.equals(a.getHouseId()))
+                .filter(a -> wantedTags.isEmpty() || getTags(a.getId(), userId).stream()
+                        .map(Tag::getId)
+                        .anyMatch(wantedTags::contains))
+                .toList();
+    }
+
     private boolean isAccessibleToUser(Sensor sensor, Long userId) {
         var house = houseRepository.findById(sensor.getHouseId());
         return house.filter(value -> value.getUserId().equals(userId)).isPresent();
-    }
-
-    public Sensor create(Sensor request, User user) {
-
-        if (request.getHouseId() == null) {
-            throw new ConstraintViolationException("Не указан дом (houseId)");
-        }
-
-        var houseOpt = houseRepository.findById(request.getHouseId());
-        if (houseOpt.isEmpty()) {
-            throw new ConstraintViolationException("Дом с id " + request.getHouseId() + " не найден");
-        }
-        if (!houseOpt.get().getUserId().equals(user.getId())){
-            throw new ConstraintViolationException("Дом не принадлежит текущему пользователю");
-        }
-
-        Sensor sensor = new Sensor(
-                null,
-                request.getName(),
-                null,
-                null,
-                request.getHouseId()
-        );
-
-        sensor.setStoresLog(request.isStoresLog());
-
-        String mqttTopic = String.format("home/%d/actuator/%d", sensor.getHouseId(), 123);
-        String generatedJwt = jwtService.generateActuatorToken(user.getUsername(), sensor.getHouseId(), mqttTopic);
-        sensor.setJwt(generatedJwt);
-        sensor.setMqttTopic(mqttTopic);
-
-        Sensor saved = repository.save(sensor);
-
-        mqttTopic = String.format("home/%d/actuator/%d", sensor.getHouseId(), saved.getId());
-        
-        generatedJwt = jwtService.generateActuatorToken(user.getUsername(), sensor.getHouseId(), mqttTopic);
-
-        sensor.setJwt(generatedJwt);
-        saved.setMqttTopic(mqttTopic);
-
-        return repository.save(saved);
     }
 }

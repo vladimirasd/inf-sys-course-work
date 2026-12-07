@@ -30,6 +30,7 @@ public class TagService {
     }
 
 
+    @Transactional(isolation = Isolation.REPEATABLE_READ)
     public void deleteTag(Long tagId, Long userId) {
         Optional<Tag> tag = tagRepo.findById(tagId);
         if (tag.isEmpty()) {
@@ -41,6 +42,7 @@ public class TagService {
         tagRepo.delete(tag.get());
     }
 
+    @Transactional(isolation = Isolation.REPEATABLE_READ)
     public void updateTag(Tag tag, Long userId) {
         Optional<Tag> existingTag = tagRepo.findById(tag.getId());
         if (existingTag.isEmpty()) {

@@ -1,6 +1,7 @@
 package smarthome.device.domain;
 
 import lombok.*;
+import org.springframework.integration.annotation.Default;
 import smarthome.house.domain.House;
 
 @Getter @Setter
@@ -21,6 +22,7 @@ public class Actuator{
 
     private boolean online;
 
+    @Default
     public Actuator(Long id, String name, String jwt, String mqttTopic, Long houseId) {
         this.id = id;
         this.name = name;

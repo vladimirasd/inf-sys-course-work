@@ -1,6 +1,8 @@
 package smarthome.scenario.application;
 
 import lombok.RequiredArgsConstructor;
+import org.springframework.transaction.annotation.Isolation;
+import org.springframework.transaction.annotation.Transactional;
 import smarthome.scenario.domain.ScenarioCondition;
 import smarthome.scenario.infrastructure.*;
 import smarthome.telemetry.infrastructure.ScenarioLogRepository;
@@ -27,6 +29,7 @@ public class ScenarioService {
     private final ScenarioRepository scenarioRepository;
     private final ScenarioLogRepository scenarioLogRepository;
 
+    @Transactional
     public void executeScenario(Long scenarioId, Long userId) {
         Optional<Scenario> scenarioOpt = scenarioRepository.findById(scenarioId);
         checkScenario(scenarioOpt, userId);
@@ -62,6 +65,7 @@ public class ScenarioService {
         }
     }
 
+    @Transactional
     public void forceScenario(Long scenarioId, Long userId){
 
         Optional<Scenario> scenario = scenarioRepository.findById(scenarioId);
@@ -72,6 +76,7 @@ public class ScenarioService {
 
     }
 
+    @Transactional
     public void logScenarioExecution(Long scenarioId, Long userId){
 
         ScenarioLog log = new ScenarioLog();
@@ -83,6 +88,7 @@ public class ScenarioService {
 
     }
 
+    @Transactional
     public void checkScenario( Optional<Scenario> scenario, Long userId){
 
         if (scenario.isEmpty()) {
@@ -95,6 +101,7 @@ public class ScenarioService {
 
     }
 
+    @Transactional
     public void deleteScenario(Long scenarioId, Long userId){
 
         Optional<Scenario> scenario = scenarioRepository.findById(scenarioId);
@@ -105,6 +112,7 @@ public class ScenarioService {
 
     }
 
+    @Transactional
     public void updateScenario(Scenario scenario, Long userId){
 
         checkScenario(Optional.of(scenario), userId);
@@ -113,6 +121,7 @@ public class ScenarioService {
 
     }
 
+    @Transactional
     public List<Scenario> readScenarios(Long scenarioId, Long userId){
 
         if(scenarioId != null){
@@ -127,6 +136,7 @@ public class ScenarioService {
 
     }
 
+    @Transactional
     public Scenario createScenario(Scenario scenario, Long userId) {
         scenario.setId(null);
         scenario.setUserId(userId);
@@ -161,6 +171,7 @@ public class ScenarioService {
     }
 
 
+    @Transactional
     public void addConditionToScenario(Long scenarioId, ScenarioCondition condition, Long userId){
 
         Optional<Scenario> scenario = scenarioRepository.findById(scenarioId);
@@ -173,6 +184,7 @@ public class ScenarioService {
 
     }
 
+    @Transactional
     public void addActionToScenario(Long scenarioId, ScenarioAction action, Long userId){
 
         Optional<Scenario> scenario = scenarioRepository.findById(scenarioId);
@@ -185,6 +197,7 @@ public class ScenarioService {
 
     }
 
+    @Transactional
     public List<Scenario> filterScenarios(List<Tag> tags, Long userId){
 
         return scenarioRepository.findAll().stream()
@@ -194,6 +207,7 @@ public class ScenarioService {
 
     }
 
+    @Transactional
     public void addTagToScenario(Long scenarioId, Long tagId, Long userId){
 
         Optional<Scenario> scenario = scenarioRepository.findById(scenarioId);
@@ -209,6 +223,7 @@ public class ScenarioService {
 
     }
 
+    @Transactional
     public void deleteTagFromScenario(Long scenarioId, Long tagId, Long userId){
 
         Optional<Scenario> scenario = scenarioRepository.findById(scenarioId);

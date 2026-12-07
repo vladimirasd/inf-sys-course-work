@@ -41,15 +41,13 @@ export default function DeviceForm({ onCreated }: DeviceFormProps) {
     setSuccess(null);
 
     try {
-      const endpoint = type === 'sensor' ? '/api/sensors/create' : '/api/actuators/create';
+      const endpoint = type === 'sensor' ? '/api/sensors/' : '/api/actuators/';
 
       const payload: any = {
         name: name.trim(),
+        mqttTopic: "fix-me",
         houseId: Number(houseId),
       };
-      if (type === 'sensor') {
-        payload.storesLog = storesLog;
-      }
 
       const res = await fetch(endpoint, {
         method: 'POST',

@@ -8,12 +8,25 @@ import lombok.RequiredArgsConstructor;
 import org.springframework.web.bind.annotation.*;
 import smarthome.device.presentation.dto.PairingRequest;
 import smarthome.device.presentation.dto.PairingResponse;
+import smarthome.device.presentation.dto.PendingDeviceDTO;
+import smarthome.device.presentation.mapper.PendingDeviceDtoMapper;
+
+import java.util.List;
 
 @RestController
 @RequestMapping("/api/pairing")
 @RequiredArgsConstructor
 public class PairingController {
     private final PairingService pairingService;
+    private final PendingDeviceDtoMapper dtoMapper;
+
+    @GetMapping("/")
+    public List<PendingDeviceDTO> list(@AuthenticationPrincipal UserDetails currentUser) {
+        return pairingService.list(currentUser.getUsername())
+                .stream()
+                .map(dtoMapper::toDto)
+                .toList();
+    }
 
     @PostMapping("/request")
     public PairingResponse request(@RequestBody PairingRequest body) {

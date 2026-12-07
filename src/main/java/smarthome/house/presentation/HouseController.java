@@ -25,7 +25,7 @@ public class HouseController {
     @PostMapping("/create")
     public House create(@RequestBody House house, @AuthenticationPrincipal User user) {
         House toCreate = new House(null, house.getName(), user.getId());
-        return houseService.create(toCreate);
+        return houseService.create(toCreate, user.getId());
     }
 
     @GetMapping

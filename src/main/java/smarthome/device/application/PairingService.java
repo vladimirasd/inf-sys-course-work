@@ -14,6 +14,8 @@ import lombok.RequiredArgsConstructor;
 import org.springframework.stereotype.Service;
 
 import java.time.Instant;
+import java.util.ArrayList;
+import java.util.List;
 import java.util.Map;
 import java.util.UUID;
 import java.util.concurrent.*;
@@ -29,6 +31,10 @@ public class PairingService {
     private final SensorRepository sensorRepository;
     private final ActuatorRepository actuatorRepository;
     private final PairingWebSocketHandler wsHandler;
+
+    public List<PendingDevice> list(String username) {
+        return pending.values().stream().toList();
+    }
 
     public String request(String username, String deviceType, String deviceName, String deviceTopic) {
         if (!"sensor".equals(deviceType) && !"actuator".equals(deviceType))

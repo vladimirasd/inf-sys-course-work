@@ -2,6 +2,7 @@ package smarthome.house.application;
 
 import lombok.AllArgsConstructor;
 import org.springframework.stereotype.Service;
+import org.springframework.transaction.annotation.Transactional;
 import smarthome.house.domain.House;
 import smarthome.house.infrastructure.HouseRepository;
 import smarthome.shared.exception.ConstraintViolationException;
@@ -19,18 +20,21 @@ public class HouseService extends BaseService<House> {
     private final UserRepository userRepository;
 
     @Override
+    @Transactional
     public Optional<House> get(Long id, Long userId) {
         return repository.findById(id)
                 .filter(h -> h.getUserId().equals(userId));
     }
 
     @Override
+    @Transactional
     public List<House> list(Long userId) {
         return repository.findAllByParentId(userId);
     }
 
     @Override
-    public House create(House domain) {
+    @Transactional
+    public House create(House domain, Long userId) {
         if (!userRepository.existsById(domain.getUserId())) {
             throw new EntityNotFoundException("Пользователь с id " + domain.getUserId() + " не найден");
         }
@@ -39,7 +43,8 @@ public class HouseService extends BaseService<House> {
     }
 
     @Override
-    public House update(House domain) {
+    @Transactional
+    public House update(House domain, Long userId) {
         if (!userRepository.existsById(domain.getUserId())) {
             throw new EntityNotFoundException("Пользователь с id " + domain.getUserId() + " не найден");
         }
@@ -57,6 +62,7 @@ public class HouseService extends BaseService<House> {
     }
 
     @Override
+    @Transactional
     public void delete(Long id, Long userId) {
         if (!userRepository.existsById(userId)) {
             throw new EntityNotFoundException("Пользователь с id " + userId + " не найден");
