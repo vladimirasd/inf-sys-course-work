@@ -3,6 +3,10 @@ package smarthome.house.application;
 import lombok.AllArgsConstructor;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
+import smarthome.device.application.TimerService;
+import smarthome.device.domain.Timer;
+import smarthome.device.presentation.dto.TimerCreateDTO;
+import smarthome.device.presentation.mapper.TimerDtoMapper;
 import smarthome.house.domain.House;
 import smarthome.house.infrastructure.HouseRepository;
 import smarthome.shared.exception.ConstraintViolationException;
@@ -18,6 +22,9 @@ import java.util.Optional;
 public class HouseService extends BaseService<House> {
     private final HouseRepository repository;
     private final UserRepository userRepository;
+
+    private final TimerService timerService;
+    private final TimerDtoMapper timerDtoMapper;
 
     @Override
     @Transactional
@@ -39,7 +46,14 @@ public class HouseService extends BaseService<House> {
             throw new EntityNotFoundException("Пользователь с id " + domain.getUserId() + " не найден");
         }
 
-        return repository.save(domain);
+        House house = repository.save(domain);
+
+        TimerCreateDTO newTimerDto = new TimerCreateDTO(house.getName() + " Timer",
+                "timer-" + house.getId(), house.getId(), 1L);
+        Timer newTimer = timerDtoMapper.toDomain(newTimerDto);
+        timerService.create(newTimer, userId);
+
+        return house;
     }
 
     @Override

@@ -1,4 +1,4 @@
-package smarthome.scenario.infrastructure;
+package smarthome.scenario.infrastructure.entity;
 
 import jakarta.persistence.*;
 import lombok.*;
@@ -6,11 +6,11 @@ import java.util.ArrayList;
 import java.util.List;
 
 @Entity
-@Table(name = "scenario_conditions")
+@Table(name = "scenario_actions")
 @Getter @Setter
 @NoArgsConstructor
 @EqualsAndHashCode(of = "id")
-public class ScenarioConditionJpaEntity {
+public class ScenarioActionJpaEntity {
     @Id
     @GeneratedValue(strategy = GenerationType.IDENTITY)
     private Long id;
@@ -22,6 +22,6 @@ public class ScenarioConditionJpaEntity {
     @JoinColumn(name = "scenario_id", nullable = false)
     private ScenarioJpaEntity scenario;
 
-    @OneToMany(mappedBy = "condition", cascade = CascadeType.ALL, orphanRemoval = true, fetch = FetchType.LAZY)
-    private List<ConditionSensorJpaEntity> conditionSensors = new ArrayList<>();
+    @OneToMany(mappedBy = "action", cascade = CascadeType.ALL, orphanRemoval = true, fetch = FetchType.LAZY)
+    private List<ActionActuatorJpaEntity> actionActuators = new ArrayList<>();
 }

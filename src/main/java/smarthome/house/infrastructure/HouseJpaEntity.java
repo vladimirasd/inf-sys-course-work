@@ -11,6 +11,7 @@ import lombok.*;
 @Getter @Setter
 @NoArgsConstructor
 @EqualsAndHashCode(of = "id")
+@ToString
 public class HouseJpaEntity {
     @Id
     @GeneratedValue(strategy = GenerationType.IDENTITY)

@@ -1,15 +1,14 @@
-package smarthome.scenario.infrastructure;
+package smarthome.scenario.infrastructure.mapper;
 
 import org.mapstruct.AfterMapping;
 import org.mapstruct.Mapper;
+import smarthome.scenario.infrastructure.entity.*;
 import smarthome.shared.util.BaseMapper;
 import smarthome.scenario.domain.Scenario;
 import smarthome.tag.infrastructure.TagMapper;
 import org.mapstruct.Mapping;
 import org.mapstruct.MappingTarget;
 import smarthome.user.infrastructure.*;
-import smarthome.user.infrastructure.UserJpaEntity;
-import org.mapstruct.AfterMapping; 
 
 @Mapper(componentModel = "spring", uses = {
         ScenarioConditionMapper.class,

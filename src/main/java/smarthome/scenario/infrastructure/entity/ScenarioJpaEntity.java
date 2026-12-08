@@ -1,9 +1,8 @@
-package smarthome.scenario.infrastructure;
+package smarthome.scenario.infrastructure.entity;
 
 import org.hibernate.annotations.OnDelete;
 import org.hibernate.annotations.OnDeleteAction;
 import smarthome.tag.infrastructure.TagJpaEntity;
-import smarthome.telemetry.infrastructure.ScenarioLogJpaEntity;
 import smarthome.user.infrastructure.UserJpaEntity;
 import jakarta.persistence.*;
 import lombok.*;

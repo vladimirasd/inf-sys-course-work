@@ -5,6 +5,7 @@ import org.springframework.integration.annotation.ServiceActivator;
 import org.springframework.integration.mqtt.support.MqttHeaders;
 import org.springframework.messaging.Message;
 import org.springframework.stereotype.Component;
+import org.springframework.transaction.annotation.Transactional;
 import smarthome.device.domain.Actuator;
 import smarthome.device.domain.Sensor;
 import smarthome.device.infrastructure.ActuatorRepository;
@@ -45,13 +46,10 @@ public class MqttHandler {
     }
 
     @ServiceActivator(inputChannel = "sensorChannel")
+    @Transactional
     public void onSensor(Message<String> m) {
-        System.out.println("======================= SENSOR INPUT");
-
         Topic topic = Topic.fromString((String) m.getHeaders().get(MqttHeaders.RECEIVED_TOPIC));
         try {
-            System.out.println(m.getPayload());
-
             Optional<Sensor> sensor = sensorRepository.findByMqttTopicAndHouseId(topic.name(), topic.houseId());
             if (sensor.isEmpty()) {
                 return;
@@ -59,7 +57,6 @@ public class MqttHandler {
 
             if (topic.kind().equals("data")) {
                 BigDecimal d = new BigDecimal(m.getPayload());
-
                 sensor.get().setValue(d);
 
                 if (sensor.get().getStoresLog()) {
@@ -84,17 +81,16 @@ public class MqttHandler {
                 String s = m.getPayload();
                 sensor.get().setOnline(s.equals("ONLINE"));
             }
-        } catch (Exception ignored) { }
+        } catch (Exception e) {
+            System.out.println(e.getMessage());
+        }
     }
 
     @ServiceActivator(inputChannel = "actuatorChannel")
+    @Transactional
     public void onActuator(Message<String> m) {
-        System.out.println("======================= ACTUATOR INPUT");
-
         Topic topic = Topic.fromString((String) m.getHeaders().get(MqttHeaders.RECEIVED_TOPIC));
         try {
-            System.out.println(m.getPayload());
-
             Optional<Actuator> actuator = actuatorRepository.findByMqttTopicAndHouseId(topic.name(), topic.houseId());
             if (actuator.isEmpty()) {
                 return;
@@ -114,6 +110,8 @@ public class MqttHandler {
                     sensorRepository.save(timer.get().getSensor());
                 }
             }
-        } catch (Exception ignored) { }
+        } catch (Exception e) {
+            System.out.println(e.getMessage());
+        }
     }
 }

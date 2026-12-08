@@ -60,8 +60,8 @@ public class TimerRepository {
         return jpaRepo.findByResetActuator_Id(resetActuatorId).map(mapper::toDomain);
     }
 
-    public void incrementAllSeconds() {
-        jpaRepo.incrementSecondsPassed();
+    public void incrementAllSeconds(Long incSize) {
+        jpaRepo.incrementSecondsPassed(incSize);
     }
 
     public List<Timer> findReachedDeadline() {

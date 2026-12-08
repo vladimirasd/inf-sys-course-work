@@ -16,6 +16,7 @@ import java.util.Set;
 @Getter @Setter
 @NoArgsConstructor
 @EqualsAndHashCode(of = "id")
+@ToString
 public class SensorJpaEntity {
     @Id
     @GeneratedValue(strategy = GenerationType.IDENTITY)

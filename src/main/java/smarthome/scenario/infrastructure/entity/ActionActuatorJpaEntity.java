@@ -1,4 +1,4 @@
-package smarthome.scenario.infrastructure;
+package smarthome.scenario.infrastructure.entity;
 
 import smarthome.device.infrastructure.ActuatorJpaEntity;
 import jakarta.persistence.*;

@@ -1,8 +1,9 @@
-package smarthome.scenario.infrastructure;
+package smarthome.scenario.infrastructure.mapper;
 
 import org.mapstruct.Mapper;
 import org.mapstruct.Mapping;
 import smarthome.scenario.domain.ScenarioCondition;
+import smarthome.scenario.infrastructure.entity.ScenarioConditionJpaEntity;
 import smarthome.shared.util.BaseMapper;
 
 @Mapper(componentModel = "spring", uses = {ConditionSensorMapper.class})

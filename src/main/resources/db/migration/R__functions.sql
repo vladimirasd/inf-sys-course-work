@@ -28,7 +28,7 @@ $$ LANGUAGE plpgsql;
 CREATE OR REPLACE FUNCTION manual_activate_scenario(
     param_scenario_id BIGINT,
     param_user_id     BIGINT
-) RETURNS TABLE (actuator_id BIGINT, command TEXT) AS $$
+) RETURNS TABLE (actuator_id BIGINT, num INTEGER, command TEXT) AS $$
     DECLARE
         var_owner BIGINT;
         var_log_id BIGINT;
@@ -42,7 +42,7 @@ CREATE OR REPLACE FUNCTION manual_activate_scenario(
             VALUES (param_scenario_id, EXTRACT(EPOCH FROM now())::BIGINT);
 
         RETURN QUERY
-            SELECT aa.actuator_id, sa.compiled_expression
+            SELECT aa.actuator_id, aa.num, sa.compiled_expression
                 FROM scenario_actions sa JOIN action_actuators aa ON aa.action_id = sa.id
                 WHERE sa.scenario_id = param_scenario_id;
     END;

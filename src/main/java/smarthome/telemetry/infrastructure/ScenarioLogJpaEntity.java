@@ -2,9 +2,7 @@ package smarthome.telemetry.infrastructure;
 
 import jakarta.persistence.*;
 import lombok.*;
-import org.hibernate.annotations.OnDelete;
-import org.hibernate.annotations.OnDeleteAction;
-import smarthome.scenario.infrastructure.ScenarioJpaEntity;
+import smarthome.scenario.infrastructure.entity.ScenarioJpaEntity;
 
 @Entity
 @Table(name = "scenario_logs")

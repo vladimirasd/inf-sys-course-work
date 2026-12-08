@@ -21,7 +21,6 @@ public interface SensorJpaRepository extends JpaRepository<SensorJpaEntity, Long
         ") WHERE EXISTS (" +
         "  SELECT 1 FROM TimerJpaEntity t WHERE t.sensor = s AND t.secondsPassed >= t.deadline" +
         ")")
-
     void updateExpiredTimerSensorValues();
 
     @Query(value = "SELECT * FROM get_sensor_history(:sensorId, :userId, :from, :to)", nativeQuery = true)

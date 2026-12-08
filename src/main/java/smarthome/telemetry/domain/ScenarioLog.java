@@ -2,7 +2,6 @@ package smarthome.telemetry.domain;
 
 
 import lombok.*;
-import smarthome.scenario.infrastructure.ScenarioJpaEntity;
 import smarthome.scenario.domain.Scenario;
 
 @Getter @Setter

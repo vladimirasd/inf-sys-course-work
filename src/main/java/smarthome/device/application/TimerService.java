@@ -18,10 +18,11 @@ import java.math.BigDecimal;
 import java.util.List;
 import java.util.Optional;
 
-@Slf4j
 @Service
 @RequiredArgsConstructor
 public class TimerService extends BaseService<Timer> {
+    private static final long TIMER_STEP = 10L;
+
     private final SensorRepository sensorRepository;
     private final TimerRepository timerRepository;
     private final HouseRepository houseRepository;
@@ -88,10 +89,10 @@ public class TimerService extends BaseService<Timer> {
         timerRepository.deleteById(id);
     }
 
-    @Scheduled(fixedRate = 1000)
+    @Scheduled(fixedRate = 1000 * TIMER_STEP)
     @Transactional
     public void tick() {
-        timerRepository.incrementAllSeconds();
+        timerRepository.incrementAllSeconds(TIMER_STEP);
 
         List<Timer> due = timerRepository.findReachedDeadline();
         for (Timer t : due) {

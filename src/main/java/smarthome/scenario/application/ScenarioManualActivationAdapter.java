@@ -9,10 +9,7 @@ import smarthome.device.infrastructure.ActuatorJpaRepository;
 import smarthome.device.infrastructure.ActuatorMapper;
 import smarthome.scenario.infrastructure.ScenarioJpaRepository;
 
-import java.util.ArrayList;
-import java.util.LinkedHashMap;
-import java.util.List;
-import java.util.Map;
+import java.util.*;
 import java.util.stream.Collectors;
 
 @Component
@@ -30,9 +27,23 @@ public class ScenarioManualActivationAdapter {
         Map<Long, List<String>> grouped = new LinkedHashMap<>();
         for (Object[] row : rows) {
             Long actuatorId = ((Number) row[0]).longValue();
-            String command  = (String) row[1];
-            if (command == null || command.isBlank()) continue;
-            grouped.computeIfAbsent(actuatorId, k -> new ArrayList<>()).add(command);
+            Integer num = ((Number) row[1]).intValue();
+            String command  = (String) row[2];
+
+            if (command == null || command.isBlank()) {
+                continue;
+            }
+
+            Optional<String> parsedCmd = Arrays.stream(command.split(" "))
+                    .map(p -> p.split(":"))
+                    .filter(p -> num.equals(Integer.parseInt(p[0])))
+                    .map(p -> p[1])
+                    .findFirst();
+            if (parsedCmd.isEmpty()) {
+                continue;
+            }
+
+            grouped.computeIfAbsent(actuatorId, k -> new ArrayList<>()).add(parsedCmd.get());
         }
         if (grouped.isEmpty()) return;
 

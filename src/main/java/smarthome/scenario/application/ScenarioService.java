@@ -8,10 +8,10 @@ import smarthome.scenario.infrastructure.*;
 import smarthome.telemetry.infrastructure.ScenarioLogRepository;
 import smarthome.telemetry.domain.ScenarioLog;
 
-import java.util.HashMap;
-import java.util.Map;
+import java.time.Instant;
+import java.util.*;
 import java.util.stream.Collectors;
-import java.util.Optional;
+
 import org.springframework.stereotype.Service;
 
 import smarthome.scenario.domain.ActionActuator;
@@ -19,7 +19,6 @@ import smarthome.scenario.domain.ConditionSensor;
 import smarthome.scenario.domain.Scenario;
 import smarthome.scenario.domain.ScenarioAction;
 import smarthome.tag.domain.Tag;
-import java.util.List;
 
 @Service
 @RequiredArgsConstructor
@@ -79,8 +78,15 @@ public class ScenarioService {
                 String command = action.getCompiledExpression();
                 if (command == null || command.isBlank()) continue;
 
+                Map<Integer, String> cmds = Arrays.stream(command.split(" "))
+                        .map(p -> p.split(":"))
+                        .collect(Collectors.toMap(
+                                p -> Integer.parseInt(p[0]),
+                                p -> p[1]
+                        ));
+
                 for (ActionActuator ref : action.getActionActuators()) {
-                    devicePublisher.publishActuator(ref.getActuator().getId(), command);
+                    devicePublisher.publishActuator(ref.getActuator().getId(), cmds.get(ref.getNum()));
                 }
             }
         }
@@ -107,6 +113,8 @@ public class ScenarioService {
         Optional<Scenario> scenario = scenarioRepository.findById(scenarioId);
         checkScenario(scenario, userId);
         log.setScenario(scenario.get());
+        log.setTimestamp(Instant.now().toEpochMilli());
+
         scenarioLogRepository.save(log);
 
     }

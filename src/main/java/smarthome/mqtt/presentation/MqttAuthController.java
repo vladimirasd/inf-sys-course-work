@@ -18,8 +18,6 @@ public class MqttAuthController {
     @PostMapping("/auth")
     public ResponseEntity<?> authenticate(
             @RequestHeader(value = HttpHeaders.AUTHORIZATION, required = false) String authHeader) {
-        System.out.println("======================= MQTT AUTH");
-
         String token = extractToken(authHeader);
         if (token == null) {
             return ResponseEntity.status(HttpStatus.UNAUTHORIZED)
@@ -39,11 +37,6 @@ public class MqttAuthController {
     public ResponseEntity<?> checkAcl(
             @RequestHeader(value = HttpHeaders.AUTHORIZATION, required = false) String authHeader,
             @RequestBody(required = false) MqttAclRequest request) {
-        System.out.println("======================= MQTT ACL");
-        if (request != null) {
-            System.out.println(request);
-        }
-
         String token = extractToken(authHeader);
         if (token == null) {
             return ResponseEntity.status(HttpStatus.UNAUTHORIZED)
@@ -66,9 +59,6 @@ public class MqttAuthController {
 
         String username = jwtService.getUsernameFromToken(token);
         boolean isAllowed = request.topic().startsWith(username);
-
-        System.out.println(username + " -- " + request.topic());
-        System.out.println("=======================");
 
         if (isAllowed) {
             return ResponseEntity.ok(Map.of("Ok", true));

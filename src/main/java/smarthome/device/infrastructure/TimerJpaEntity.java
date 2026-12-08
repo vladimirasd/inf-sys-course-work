@@ -3,22 +3,24 @@ package smarthome.device.infrastructure;
 import jakarta.persistence.*;
 import lombok.Getter;
 import lombok.Setter;
+import lombok.ToString;
 
 @Entity
 @Table(name = "timers")
 @Getter
 @Setter
+@ToString
 public class TimerJpaEntity {
     @Id
     @Column(name = "sensor_id")
     private Long sensorId;
 
-    @OneToOne(fetch = FetchType.LAZY)
+    @OneToOne(fetch = FetchType.LAZY, cascade = CascadeType.ALL)
     @MapsId
     @JoinColumn(name = "sensor_id")
     private SensorJpaEntity sensor;
 
-    @OneToOne(fetch = FetchType.LAZY)
+    @OneToOne(fetch = FetchType.LAZY, cascade = CascadeType.ALL)
     @JoinColumn(name = "reset_actuator_id")
     private ActuatorJpaEntity resetActuator;
 
