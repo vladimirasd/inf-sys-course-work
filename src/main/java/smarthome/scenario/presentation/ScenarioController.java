@@ -1,5 +1,6 @@
 package smarthome.scenario.presentation;
 
+import org.springframework.web.bind.annotation.PathVariable;
 import org.springframework.web.bind.annotation.RestController;
 import org.springframework.web.bind.annotation.PostMapping;
 import org.springframework.web.bind.annotation.RequestBody;
@@ -24,15 +25,24 @@ public class ScenarioController {
 
     @PostMapping ("/api/scenarios/create")
     public void createScenario(@RequestBody Scenario scenario,  @AuthenticationPrincipal User user){
+        scenario.setActive(true);
         scenarioService.createScenario(scenario, user.getId());
     }
-
 
     @PostMapping ("/api/scenarios/read")
     public List<Scenario> readScenarios(@AuthenticationPrincipal User user){
         return scenarioService.readScenarios(user.getId());
     }
 
+    @PostMapping ("/api/scenarios/activate/{scenarioId}")
+    public void activateScenario(@PathVariable Long scenarioId, @AuthenticationPrincipal User user){
+        scenarioService.activateScenario(scenarioId, user.getId());
+    }
+
+    @PostMapping ("/api/scenarios/deactivate/{scenarioId}")
+    public void deactivateScenario(@PathVariable Long scenarioId, @AuthenticationPrincipal User user){
+        scenarioService.deactivateScenario(scenarioId, user.getId());
+    }
 
     @PostMapping ("/api/scenarios/update")
     public void updateScenario(@RequestBody Scenario scenario, Long userId){
@@ -69,7 +79,7 @@ public class ScenarioController {
         scenarioService.addActionToScenario(scenarioId, actionActuator, userId);
     }   
 
-    @PostMapping ("/api/scenarios/forse")
+    @PostMapping ("/api/scenarios/force")
     public void forceScenario(@RequestBody Long scenarioId, Long userId){
         scenarioService.forceScenario(scenarioId, userId);
     }

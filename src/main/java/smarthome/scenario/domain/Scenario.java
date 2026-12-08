@@ -22,6 +22,8 @@ public class Scenario{
 
     private Long userId;
 
+    private Boolean active;
+
     private List<ScenarioCondition> conditions = new ArrayList<>();
 
     private List<ScenarioAction> actions = new ArrayList<>();

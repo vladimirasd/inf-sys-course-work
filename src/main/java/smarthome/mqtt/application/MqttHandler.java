@@ -75,7 +75,9 @@ public class MqttHandler {
                                 sensor.get().getId(), user.get().getId())) {
                             scenarioService.executeScenario(scenario.getId(), user.get().getId());
                         }
-                    } catch (Exception ignored) { }
+                    } catch (Exception e) {
+                        System.out.println(e.getMessage());
+                    }
                 }
             } else if (topic.kind().equals("status")) {
                 String s = m.getPayload();

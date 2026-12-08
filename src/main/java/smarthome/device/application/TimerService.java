@@ -21,7 +21,7 @@ import java.util.Optional;
 @Service
 @RequiredArgsConstructor
 public class TimerService extends BaseService<Timer> {
-    private static final long TIMER_STEP = 10L;
+    private static final long TIMER_STEP = 5L;
 
     private final SensorRepository sensorRepository;
     private final TimerRepository timerRepository;

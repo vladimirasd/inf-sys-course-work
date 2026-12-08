@@ -32,6 +32,9 @@ public class ScenarioJpaEntity {
     @OnDelete(action = OnDeleteAction.CASCADE)
     private UserJpaEntity user;
 
+    @Column(nullable = false)
+    private Boolean active;
+
     @OneToMany(mappedBy = "scenario", cascade = CascadeType.ALL, orphanRemoval = true, fetch = FetchType.LAZY)
     private List<ScenarioConditionJpaEntity> conditions = new ArrayList<>();
 

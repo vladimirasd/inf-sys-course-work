@@ -30,12 +30,32 @@ public class ScenarioService {
     private final ScenarioManualActivationAdapter manualActivationAdapter;
 
     @Transactional
+    public void activateScenario(Long scenarioId, Long userId) {
+        Optional<Scenario> scenarioOpt = scenarioRepository.findById(scenarioId);
+        checkScenario(scenarioOpt, userId);
+        Scenario scenario = scenarioOpt.get();
+
+        scenario.setActive(true);
+        scenarioRepository.save(scenario);
+    }
+
+    @Transactional
+    public void deactivateScenario(Long scenarioId, Long userId) {
+        Optional<Scenario> scenarioOpt = scenarioRepository.findById(scenarioId);
+        checkScenario(scenarioOpt, userId);
+        Scenario scenario = scenarioOpt.get();
+
+        scenario.setActive(false);
+        scenarioRepository.save(scenario);
+    }
+
+    @Transactional
     public boolean canTriggerScenario(Long scenarioId, Long sensorId, Long userId) {
         Optional<Scenario> scenarioOpt = scenarioRepository.findById(scenarioId);
         checkScenario(scenarioOpt, userId);
         Scenario scenario = scenarioOpt.get();
 
-        return scenario.getConditions().stream()
+        return scenario.getActive() && scenario.getConditions().stream()
                 .flatMap(group -> group.getConditionSensors().stream())
                 .anyMatch(cs -> cs.getSensor() != null && cs.getSensor().getId().equals(sensorId));
     }
