@@ -4,7 +4,9 @@ import lombok.AllArgsConstructor;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 import smarthome.device.application.TimerService;
+import smarthome.device.domain.Actuator;
 import smarthome.device.domain.Timer;
+import smarthome.device.infrastructure.ActuatorRepository;
 import smarthome.device.presentation.dto.TimerCreateDTO;
 import smarthome.device.presentation.mapper.TimerDtoMapper;
 import smarthome.house.domain.House;
@@ -25,6 +27,8 @@ public class HouseService extends BaseService<House> {
 
     private final TimerService timerService;
     private final TimerDtoMapper timerDtoMapper;
+
+    private final ActuatorRepository actuatorRepository;
 
     @Override
     @Transactional
@@ -52,6 +56,10 @@ public class HouseService extends BaseService<House> {
                 "timer-" + house.getId(), house.getId(), 1L);
         Timer newTimer = timerDtoMapper.toDomain(newTimerDto);
         timerService.create(newTimer, userId);
+
+        Actuator notificationActuator = new Actuator(null, house.getName() + " Notifier",
+                "notifier-" + house.getId(), null, house.getId());
+        actuatorRepository.save(notificationActuator);
 
         return house;
     }

@@ -17,6 +17,7 @@ import smarthome.shared.exception.EntityNotFoundException;
 import smarthome.telemetry.domain.SensorLog;
 import smarthome.telemetry.infrastructure.SensorLogRepository;
 import smarthome.user.infrastructure.UserRepository;
+import smarthome.websocket.WebSocketHandler;
 
 import java.math.BigDecimal;
 import java.time.Instant;
@@ -34,6 +35,8 @@ public class MqttHandler {
 
     private final ScenarioRepository scenarioRepository;
     private final ScenarioService scenarioService;
+
+    private final WebSocketHandler wsHandler;
 
     public record Topic(String username, Long houseId, String deviceType, String name, String kind) {
         public static Topic fromString(String mqtt_topic) {
@@ -108,6 +111,11 @@ public class MqttHandler {
                 actuator.get().setOnline(s.equals("ONLINE"));
             } else if (topic.kind().equals("cmd")) {
                 String s = m.getPayload();
+                if (topic.name().startsWith("notifier-")) {
+                    wsHandler.notifyUser(topic.username(), "NOTIFICATION:" + s);
+                    return;
+                }
+
                 var timer = timerRepository.findByResetActuatorId(actuator.get().getId());
 
                 if (timer.isPresent() && s.equals("reset")) {
