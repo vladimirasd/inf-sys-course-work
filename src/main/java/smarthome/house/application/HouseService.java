@@ -58,7 +58,7 @@ public class HouseService extends BaseService<House> {
         timerService.create(newTimer, userId);
 
         Actuator notificationActuator = new Actuator(null, house.getName() + " Notifier",
-                "notifier-" + house.getId(), null, house.getId());
+                null, "notifier-" + house.getId(), house.getId());
         actuatorRepository.save(notificationActuator);
 
         return house;
