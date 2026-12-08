@@ -1,59 +1,34 @@
 import React, { useEffect, useState } from 'react';
 import './App.css';
 
-// Интерфейсы
 interface Sensor { id: number; name: string; }
 interface Actuator { id: number; name: string; }
 interface Scenario {
   id: number;
   name: string;
+  active: boolean;
   conditions: { conditionSensors: { sensor: Sensor }[] }[];
   actions: { actionActuators: { actuator: Actuator }[] }[];
   tags: any[];
 }
-interface House { id: number; name: string; }
 
 export default function NetworkGraphTab() {
-  const [houses, setHouses] = useState<House[]>([]);
-  const [selectedHouseId, setSelectedHouseId] = useState<number | ''>('');
   const [scenarios, setScenarios] = useState<Scenario[]>([]);
   const [loading, setLoading] = useState(false);
   const [error, setError] = useState<string | null>(null);
 
-  // Загрузка домов
-  useEffect(() => {
-    fetch('/api/house', { credentials: 'include' })
-      .then(r => r.ok ? r.json() : [])
-      .then(data => setHouses(Array.isArray(data) ? data : []));
-  }, []);
-
-  // Загрузка сценариев
   const loadScenarios = async () => {
-    if (!selectedHouseId) return;
     setLoading(true); setError(null);
     try {
       const res = await fetch('/api/scenarios/read', {
         method: 'POST',
         headers: { 'Content-Type': 'application/json' },
         credentials: 'include',
-        body: JSON.stringify(0), // отправляем 0, чтобы получить все
+        body: JSON.stringify(0),
       });
-      
       if (!res.ok) throw new Error('Ошибка загрузки сценариев');
-      
       const data = await res.json();
-      
-      // Фильтруем сценарии, чтобы оставить только те, которые относятся к выбранному дому
-      const filtered = (Array.isArray(data) ? data : []).filter(sc => {
-        const sensors = sc.conditions?.flatMap(c => c.conditionSensors?.map(cs => cs.sensor)) || [];
-        const actuators = sc.actions?.flatMap(a => a.actionActuators?.map(aa => aa.actuator)) || [];
-        // Если хотя бы один сенсор или актуатор принадлежит дому (предполагаем, что в сенсоре есть houseId, если нет - фильтр пропустит)
-        return sensors.some(s => (s as any).houseId === selectedHouseId) || 
-               actuators.some(a => (a as any).houseId === selectedHouseId) ||
-               true; // Временно пропускаем все, если houseId не приходит в JSON
-      });
-
-      setScenarios(filtered);
+      setScenarios(Array.isArray(data) ? data : []);
     } catch (e: any) {
       setError(e.message);
     } finally {
@@ -61,10 +36,54 @@ export default function NetworkGraphTab() {
     }
   };
 
-  useEffect(() => { loadScenarios(); }, [selectedHouseId]);
+  useEffect(() => { loadScenarios(); }, []);
 
-  // --- СБОРКА ОБЩЕГО ГРАФА ---
-  // 1. Собираем всех уникальных датчиков и актуаторов из всех сценариев
+  // Действия
+  const handleToggleActive = async (sc: Scenario) => {
+    const action = sc.active ? 'deactivate' : 'activate';
+    try {
+      const res = await fetch(`/api/scenarios/${action}/${sc.id}`, {
+        method: 'POST',
+        credentials: 'include',
+      });
+      if (!res.ok) throw new Error(`Ошибка ${action}`);
+      setScenarios(prev => prev.map(s => s.id === sc.id ? { ...s, active: !s.active } : s));
+    } catch (e: any) {
+      alert(e.message);
+    }
+  };
+
+  const handleDelete = async (sc: Scenario) => {
+    if (!window.confirm(`Удалить сценарий "${sc.name}"?`)) return;
+    try {
+      const res = await fetch(`/api/scenarios/${sc.id}`, {
+        method: 'DELETE',
+        credentials: 'include',
+      });
+      if (!res.ok) throw new Error('Ошибка удаления');
+      setScenarios(prev => prev.filter(s => s.id !== sc.id));
+    } catch (e: any) {
+      alert(e.message);
+    }
+  };
+
+  // ⚡ ФОРСИРОВАНИЕ
+  const handleForce = async (sc: Scenario) => {
+    try {
+      const res = await fetch('/api/scenarios/force', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        credentials: 'include',
+        body: JSON.stringify(sc.id), // передаем ID в теле, как требует контроллер
+      });
+      if (!res.ok) throw new Error('Ошибка форсирования');
+      alert(`Сценарий "${sc.name}" запущен принудительно!`);
+    } catch (e: any) {
+      alert(e.message);
+    }
+  };
+
+  // --- СБОРКА ГРАФА ---
   const allSensors = Array.from(new Map(
     scenarios.flatMap(sc => sc.conditions?.flatMap(c => c.conditionSensors || []) || [])
       .filter(cs => cs.sensor)
@@ -77,19 +96,16 @@ export default function NetworkGraphTab() {
       .map(aa => [aa.actuator.id, aa.actuator])
   ).values());
 
-  // 2. Вычисляем координаты (чтобы все поместились)
-  const nodeHeight = 60; // высота карточки
-  const gap = 20; // отступ между карточками
+  const nodeHeight = 60;
+  const gap = 20;
   const maxNodes = Math.max(allSensors.length, scenarios.length, allActuators.length, 1);
-  const height = maxNodes * (nodeHeight + gap) + 100; // общая высота SVG
-  const width = 1000; // ширина контейнера
+  const height = maxNodes * (nodeHeight + gap) + 100;
+  const width = 1000;
 
-  // X-координаты колонок
   const sensorX = 150;
   const scenarioX = width / 2;
   const actuatorX = width - 150;
 
-  // Функция для вычисления Y-координаты центра ноды
   const getY = (index: number, total: number) => {
     const spacing = height / (total + 1);
     return spacing * (index + 1);
@@ -97,35 +113,23 @@ export default function NetworkGraphTab() {
 
   return (
     <div style={{ padding: 20, maxWidth: 1200, margin: '0 auto', color: '#e6e9ef' }}>
-      <h2>🕸️ Общая сеть сценариев</h2>
-      
-      <div style={{ display: 'flex', gap: 12, marginBottom: 24, alignItems: 'center' }}>
-        <select 
-          value={selectedHouseId} 
-          onChange={e => setSelectedHouseId(e.target.value ? Number(e.target.value) : '')}
-          style={{ padding: '10px 16px', background: '#0f1117', border: '1px solid #2a2f3e', borderRadius: 6, color: '#fff', width: 250 }}
-        >
-          <option value="">-- Выберите дом --</option>
-          {houses.map(h => (
-            <option key={h.id} value={h.id}>{h.name}</option>
-          ))}
-        </select>
+      <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', marginBottom: 24 }}>
+        <h2 style={{ margin: 0 }}>🕸️ Общая сеть сценариев</h2>
         <button 
           onClick={loadScenarios} 
-          disabled={loading || !selectedHouseId}
-          style={{ padding: '10px 24px', background: '#60a5fa', color: '#0f1117', border: 'none', borderRadius: 6, fontWeight: 'bold', cursor: 'pointer' }}
+          disabled={loading}
+          style={{ padding: '8px 16px', background: '#60a5fa', color: '#0f1117', border: 'none', borderRadius: 6, fontWeight: 'bold', cursor: 'pointer' }}
         >
-          {loading ? 'Загрузка...' : 'Обновить граф'}
+          {loading ? 'Загрузка...' : '↻ Обновить'}
         </button>
       </div>
 
       {error && <div className="error-box" style={{ marginBottom: 20 }}>{error}</div>}
 
       {scenarios.length === 0 && !loading && (
-        <p style={{ color: '#8b93a7' }}>Для этого дома еще нет сценариев.</p>
+        <p style={{ color: '#8b93a7' }}>У вас еще нет сценариев.</p>
       )}
 
-      {/* ОБЩИЙ ГРАФ */}
       {scenarios.length > 0 && (
         <div style={{ 
           position: 'relative', 
@@ -134,7 +138,7 @@ export default function NetworkGraphTab() {
           background: '#0f1117', 
           border: '1px solid #2a2f3e', 
           borderRadius: 12,
-          overflow: 'auto' // скролл, если нод слишком много
+          overflow: 'auto'
         }}>
           <svg style={{ position: 'absolute', top: 0, left: 0, width: '100%', height: '100%', pointerEvents: 'none' }}>
             {/* Линии от Датчиков к Сценариям */}
@@ -148,14 +152,10 @@ export default function NetworkGraphTab() {
                 if (sIdx === -1) return null;
                 const sY = getY(sIdx, allSensors.length);
 
-                // Координаты краев карточек
-                const startX = sensorX + 60; // правый край карточки датчика
-                const endX = scenarioX - 80; // левый край карточки сценария
-
                 return (
                   <path
                     key={`line-s-${sc.id}-${sensor.id}`}
-                    d={`M ${startX} ${sY} C ${startX + 100} ${sY}, ${endX - 100} ${scY}, ${endX} ${scY}`}
+                    d={`M ${sensorX + 60} ${sY} C ${sensorX + 160} ${sY}, ${scenarioX - 180} ${scY}, ${scenarioX - 80} ${scY}`}
                     stroke="#4ade80"
                     strokeWidth={2}
                     fill="none"
@@ -176,13 +176,10 @@ export default function NetworkGraphTab() {
                 if (aIdx === -1) return null;
                 const aY = getY(aIdx, allActuators.length);
 
-                const startX = scenarioX + 80; // правый край сценария
-                const endX = actuatorX - 60; // левый край актуатора
-
                 return (
                   <path
                     key={`line-a-${sc.id}-${actuator.id}`}
-                    d={`M ${startX} ${scY} C ${startX + 100} ${scY}, ${endX - 100} ${aY}, ${endX} ${aY}`}
+                    d={`M ${scenarioX + 80} ${scY} C ${scenarioX + 180} ${scY}, ${actuatorX - 160} ${aY}, ${actuatorX - 60} ${aY}`}
                     stroke="#f472b6"
                     strokeWidth={2}
                     fill="none"
@@ -193,7 +190,7 @@ export default function NetworkGraphTab() {
             })}
           </svg>
 
-          {/* Узлы: Датчики (Левая колонка) */}
+          {/* Датчики */}
           {allSensors.map((sensor, idx) => (
             <div key={`sensor-${sensor.id}`} style={{
               position: 'absolute', left: sensorX - 60, top: getY(idx, allSensors.length) - 20, width: 120, height: 40,
@@ -206,22 +203,43 @@ export default function NetworkGraphTab() {
             </div>
           ))}
 
-          {/* Узлы: Сценарии (Центральная колонка) */}
+          {/* Сценарии */}
           {scenarios.map((sc, idx) => (
             <div key={`scenario-${sc.id}`} style={{
-              position: 'absolute', left: scenarioX - 80, top: getY(idx, scenarios.length) - 30, width: 160, height: 60,
-              background: '#1e2a44', border: '2px solid #60a5fa', borderRadius: 8,
+              position: 'absolute', left: scenarioX - 80, top: getY(idx, scenarios.length) - 45, width: 160, height: 90,
+              background: '#1e2a44', border: sc.active ? '2px solid #60a5fa' : '2px solid #4b5563', borderRadius: 8,
               textAlign: 'center', fontSize: 13, color: '#fff', zIndex: 10, fontWeight: 'bold',
-              display: 'flex', flexDirection: 'column', justifyContent: 'center'
+              display: 'flex', flexDirection: 'column', justifyContent: 'center',
+              opacity: sc.active ? 1 : 0.6,
+              transition: 'all 0.2s'
             }}>
-              <div style={{ fontSize: 9, color: '#60a5fa', marginBottom: 2 }}>SCENARIO</div>
-              <div style={{ whiteSpace: 'nowrap', overflow: 'hidden', textOverflow: 'ellipsis', padding: '0 4px' }}>
+              <div style={{ fontSize: 9, color: sc.active ? '#60a5fa' : '#6b7280', marginBottom: 2 }}>SCENARIO</div>
+              <div style={{ whiteSpace: 'nowrap', overflow: 'hidden', textOverflow: 'ellipsis', padding: '0 4px', fontSize: 12 }}>
                 {sc.name && sc.name !== 'New scenario' ? sc.name : 'Без названия'}
+              </div>
+              
+              {/* Кнопки управления */}
+              <div style={{ display: 'flex', justifyContent: 'center', gap: 4, marginTop: 6 }}>
+                <button onClick={() => handleToggleActive(sc)} title={sc.active ? 'Выключить' : 'Включить'}
+                        style={{ background: sc.active ? '#f87171' : '#4ade80', border: 'none', borderRadius: 4, padding: '2px 6px', fontSize: 10, cursor: 'pointer', color: '#000' }}>
+                  {sc.active ? 'Off' : 'On'}
+                </button>
+                
+                {/* ⚡ Кнопка форсирования */}
+                <button onClick={() => handleForce(sc)} title="Форсировать запуск"
+                        style={{ background: '#facc15', border: 'none', borderRadius: 4, padding: '2px 6px', fontSize: 10, cursor: 'pointer', color: '#000' }}>
+                  ⚡
+                </button>
+
+                <button onClick={() => handleDelete(sc)} title="Удалить"
+                        style={{ background: '#ef4444', border: 'none', borderRadius: 4, padding: '2px 6px', fontSize: 10, cursor: 'pointer', color: '#fff' }}>
+                  🗑
+                </button>
               </div>
             </div>
           ))}
 
-          {/* Узлы: Актуаторы (Правая колонка) */}
+          {/* Актуаторы */}
           {allActuators.map((actuator, idx) => (
             <div key={`actuator-${actuator.id}`} style={{
               position: 'absolute', left: actuatorX - 60, top: getY(idx, allActuators.length) - 20, width: 120, height: 40,
