@@ -7,6 +7,7 @@ import DeviceForm from './DeviceForm';
 import DevicesList from './DevicesList';
 import SensorHistoryTab from './SensorHistoryTab';
 import NetworkGraphTab from './NetworkGraphTab';
+import ScenarioLogsTab from './ScenarioLogsTab';
 
 import './App.css';
 import {usePairingSocket} from "./usePairingSocker";
@@ -78,15 +79,16 @@ function Root() {
         <button className={`tab-btn ${view === 'houses' ? 'active' : ''}`} onClick={() => setView('houses')}>Houses</button>
         <button className={`tab-btn ${view === 'history' ? 'active' : ''}`} onClick={() => setView('history')}>Sensor History</button>
         <button className={`tab-btn ${view === 'network' ? 'active' : ''}`} onClick={() => setView('network')}> Network Graph</button>
+        <button className={`tab-btn ${view === 'logs' ? 'active' : ''}`} onClick={() => setView('logs')}>logs</button>
         <div style={{ flex: 1 }} />
         <button className="tab-btn" onClick={loadDevices}>↻ Reload</button>
         <button className="tab-btn" onClick={() => setIsAuthenticated(false)}>Logout</button>
       </div>
 
       {/* Контент */}
-      <div style={{ flex: 1, overflow: 'auto' }}>
-        {view === 'houses' && (
-          <div style={{ maxWidth: 480, margin: '40px auto' }}>
+        <div style={{ flex: 1, overflow: 'auto' }}>
+          {view === 'houses' && (
+            <div style={{ maxWidth: 480, margin: '40px auto' }}>
             <HousePanel
               onHouseCreated={(h) => console.log('Created:', h)}
               onHouseSelected={(h) => setActiveHouse(h)}
@@ -109,6 +111,7 @@ function Root() {
         {view === 'deviceslist' && <DevicesList />}
         {view === 'history' && <SensorHistoryTab />}
         {view === 'network' && <NetworkGraphTab />}
+        {view === 'logs' && <ScenarioLogsTab />}
         {view === 'flow' && (
           <FlowBuilder
             sensors={sensors}

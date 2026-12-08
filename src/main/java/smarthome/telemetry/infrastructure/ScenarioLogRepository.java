@@ -10,4 +10,10 @@ public class ScenarioLogRepository extends BaseRepository<ScenarioLog, ScenarioL
     public ScenarioLogRepository(ScenarioLogMapper mapper, ScenarioLogJpaRepository jpaRepository) {
         super(mapper, jpaRepository);
     }
+
+    public final java.util.List<ScenarioLog> findByScenarioId(Long scenarioId) {
+        return jpaRepo.findByScenarioId(scenarioId).stream()
+                .map(mapper::toDomain)
+                .toList();
+    }
 }

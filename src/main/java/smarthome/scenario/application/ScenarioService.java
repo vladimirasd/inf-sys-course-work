@@ -121,6 +121,11 @@ public class ScenarioService {
         manualActivationAdapter.activate(scenarioId, userId);
     }
 
+    @Transactional
+    public List<ScenarioLog> readLogs(Long scenarioId, Long userId){
+        return scenarioLogRepository.findByScenarioId(scenarioId);
+    }
+
     private void sendActuatorCommands() {
 
     }

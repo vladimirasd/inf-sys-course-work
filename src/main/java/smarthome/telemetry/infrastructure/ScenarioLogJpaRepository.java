@@ -9,5 +9,6 @@ import java.util.List;
 public interface ScenarioLogJpaRepository extends JpaRepository<ScenarioLogJpaEntity, Long> {
 
     List<ScenarioLogJpaEntity> findAllByScenario_User_Id(Long userId);
+    List<ScenarioLogJpaEntity> findByScenarioId(Long scenarioId);
 
 }

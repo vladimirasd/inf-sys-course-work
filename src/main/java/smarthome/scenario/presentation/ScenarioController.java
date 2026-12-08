@@ -13,6 +13,10 @@ import smarthome.scenario.domain.Scenario;
 import smarthome.scenario.domain.ScenarioCondition;
 import smarthome.scenario.domain.ScenarioAction;
 import org.springframework.security.core.annotation.AuthenticationPrincipal;
+import smarthome.telemetry.domain.ScenarioLog;
+
+import org.springframework.web.bind.annotation.DeleteMapping;
+import org.springframework.web.bind.annotation.GetMapping;
 
 @RestController
 public class ScenarioController {
@@ -49,40 +53,52 @@ public class ScenarioController {
         scenarioService.updateScenario(scenario, userId);
     }
 
-    @PostMapping ("/api/scenarios/delete")
-    public void deleteScenario(@RequestBody Long scenarioId, Long userId){
-        scenarioService.deleteScenario(scenarioId, userId);
+
+    @DeleteMapping("/api/scenarios/{scenarioId}")
+    public void delete(@PathVariable Long scenarioId, @AuthenticationPrincipal User user) {
+
+        System.out.println("FORCE SCENARIO: " + scenarioId + " USER: " + user.getId());
+        scenarioService.deleteScenario(scenarioId, user.getId());
     }
 
     @PostMapping ("/api/scenarios/filter")
-    public void filterScenarios(@RequestBody List<Tag> tags, Long userId){
-        scenarioService.filterScenarios(tags, userId);
+    public void filterScenarios(@RequestBody List<Tag> tags, @AuthenticationPrincipal User user){
+        scenarioService.filterScenarios(tags, user.getId());
     }
     
     @PostMapping("/api/scenarios/add_tag")
-    public void addTagToScenario(@RequestBody Long scenarioId, @RequestBody Long tagId,Long userId){
-        scenarioService.addTagToScenario(scenarioId, tagId, userId);
+    public void addTagToScenario(@RequestBody Long scenarioId, @RequestBody Long tagId, @AuthenticationPrincipal User user){
+        scenarioService.addTagToScenario(scenarioId, tagId, user.getId());
     }
 
     @PostMapping("/api/scenarios/delete_tag")
-    public void deleteTagFromScenario(@RequestBody Long scenarioId, @RequestBody Long tagId, Long userId){
-        scenarioService.deleteTagFromScenario(scenarioId, tagId, userId);
+    public void deleteTagFromScenario(@RequestBody Long scenarioId, @RequestBody Long tagId, @AuthenticationPrincipal User user){
+        scenarioService.deleteTagFromScenario(scenarioId, tagId, user.getId());
     }
 
     @PostMapping ("/api/scenarios/add_condition_sensor")
-    public void addConditionSensorToScenario(@RequestBody Long scenarioId, @RequestBody ScenarioCondition conditionSensor, Long userId){
-        scenarioService.addConditionToScenario(scenarioId, conditionSensor, userId);
+    public void addConditionSensorToScenario(@RequestBody Long scenarioId, @RequestBody ScenarioCondition conditionSensor, @AuthenticationPrincipal User user){
+        scenarioService.addConditionToScenario(scenarioId, conditionSensor, user.getId());
     }
 
     @PostMapping ("/api/scenarios/add_action_actuator")
-    public void addActionActuatorToScenario(@RequestBody Long scenarioId, @RequestBody ScenarioAction actionActuator, Long userId){
-        scenarioService.addActionToScenario(scenarioId, actionActuator, userId);
+    public void addActionActuatorToScenario(@RequestBody Long scenarioId, @RequestBody ScenarioAction actionActuator, @AuthenticationPrincipal User user){
+        scenarioService.addActionToScenario(scenarioId, actionActuator, user.getId());
     }   
 
     @PostMapping ("/api/scenarios/force")
-    public void forceScenario(@RequestBody Long scenarioId, Long userId){
-        scenarioService.forceScenario(scenarioId, userId);
+    public void forceScenario(@RequestBody Long scenarioId, @AuthenticationPrincipal User user){
+
+        System.out.println("FORCE SCENARIO: " + scenarioId + " USER: " + user.getId());
+
+        scenarioService.forceScenario(scenarioId, user.getId());
     }
+
+    @GetMapping ("/api/scenarios/log/{scenarioId}")
+    public List<ScenarioLog> readLogs(@PathVariable Long scenarioId, @AuthenticationPrincipal User user){
+        return scenarioService.readLogs(scenarioId, user.getId());
+    }
+
 
 
 }
