@@ -9,6 +9,8 @@ import SensorHistoryTab from './SensorHistoryTab';
 import NetworkGraphTab from './NetworkGraphTab';
 
 import './App.css';
+import {usePairingSocket} from "./usePairingSocker";
+import PairingPanel from "./PairingPanel";
 
 function Root() {
   const [isAuthenticated, setIsAuthenticated] = useState(false);
@@ -17,6 +19,8 @@ function Root() {
   const [sensors, setSensors] = useState([]);
   const [actuators, setActuators] = useState([]);
   const [devicesLoading, setDevicesLoading] = useState(false);
+
+  const pairing = usePairingSocket();
 
   const loadDevices = async () => {
     setDevicesLoading(true);
@@ -41,6 +45,18 @@ function Root() {
       loadDevices();
     }
   }, [view, isAuthenticated]);
+
+  useEffect(() => {
+    if (isAuthenticated && view === 'devices') {
+      pairing.refresh();
+    }
+  }, [view, isAuthenticated]);
+
+  const handleAccept = async (pairingId, houseId) => {
+    const ok = await pairing.accept(pairingId, houseId);
+    if (ok) loadDevices();
+    return ok;
+  };
 
   // Если не авторизован — показываем только форму
   if (!isAuthenticated) {
@@ -79,9 +95,15 @@ function Root() {
         )}
 
         {view === 'devices' && (
-          <div style={{ maxWidth: 700, margin: '40px auto' }}>
-            <DeviceForm onCreated={() => loadDevices()} />
-          </div>
+            <div style={{ maxWidth: 900, margin: '40px auto' }}>
+              <DeviceForm onCreated={() => loadDevices()} />
+              <PairingPanel
+                  requests={pairing.requests}
+                  connected={pairing.connected}
+                  onAccept={handleAccept}
+                  onDecline={pairing.decline}
+              />
+            </div>
         )}
 
         {view === 'deviceslist' && <DevicesList />}

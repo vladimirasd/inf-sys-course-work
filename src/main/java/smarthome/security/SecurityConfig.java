@@ -52,11 +52,12 @@ public class SecurityConfig {
                                 "/*.png",
                                 "/*.svg"
                         ).permitAll()
+                        .requestMatchers("/ws").permitAll()
                         .requestMatchers("/api/auth/**").permitAll()
                         .requestMatchers(HttpMethod.GET, "/{path:[^\\.]*}", "/**/{path:[^\\.]*}").permitAll()
                         .requestMatchers("/api/pairing/request",
                                 "/api/pairing/*/wait").permitAll()
-                        .requestMatchers("/api/pairing/list", "/api/pairing/*/accept/*",
+                        .requestMatchers("/api/pairing/", "/api/pairing/*/accept/*",
                                 "/api/pairing/*/decline").hasRole("USER")
                         .requestMatchers("/api/password-reset/**").permitAll()
                         .requestMatchers("/api/mqtt/**").permitAll()
@@ -86,7 +87,7 @@ public class SecurityConfig {
     public UserDetailsService userDetailsService() {
         return (name) -> {
             try {
-                return userService.getByName(name).orElse(null);
+                return userService.getByName(name).orElseThrow();
             } catch (Exception e) {
                 throw new EntityNotFoundException(e.getMessage());
             }

@@ -66,9 +66,6 @@ dependencies {
 
     //Парсер сценариев 
     implementation 'com.ezylang:EvalEx:3.7.0'
-
-    compileOnly 'org.projectlombok:lombok:1.18.34'
-    annotationProcessor 'org.projectlombok:lombok:1.18.34'
     
 }
 
@@ -89,6 +86,10 @@ tasks.register('buildReact', com.github.gradle.node.npm.task.NpmTask) {
 tasks.processResources {
     dependsOn(tasks.named('buildReact'))
     from("${project.projectDir}/src/main/react/dist") {
+        into("static")
+    }
+
+    from("${project.projectDir}/src/main/react/favicon.ico") {
         into("static")
     }
 }

@@ -13,6 +13,7 @@ import smarthome.device.infrastructure.SensorRepository;
 import smarthome.device.infrastructure.TimerRepository;
 import smarthome.scenario.application.ScenarioService;
 import smarthome.scenario.infrastructure.ScenarioRepository;
+import smarthome.shared.exception.EntityNotFoundException;
 import smarthome.telemetry.domain.SensorLog;
 import smarthome.telemetry.infrastructure.SensorLogRepository;
 import smarthome.user.infrastructure.UserRepository;
@@ -50,14 +51,18 @@ public class MqttHandler {
     public void onSensor(Message<String> m) {
         Topic topic = Topic.fromString((String) m.getHeaders().get(MqttHeaders.RECEIVED_TOPIC));
         try {
+            System.out.println("PAYLOAD: " + m.getPayload());
             Optional<Sensor> sensor = sensorRepository.findByMqttTopicAndHouseId(topic.name(), topic.houseId());
             if (sensor.isEmpty()) {
-                return;
+                throw new EntityNotFoundException("Сенсор не найден");
             }
 
             if (topic.kind().equals("data")) {
                 BigDecimal d = new BigDecimal(m.getPayload());
                 sensor.get().setValue(d);
+                sensorRepository.save(sensor.get());
+
+                System.out.println("DATA: " + m.getPayload() + " -> " + d);
 
                 if (sensor.get().getStoresLog()) {
                     sensorLogRepository.save(new SensorLog(null, sensor.get(), Instant.now().toEpochMilli(), d));

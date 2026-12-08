@@ -4,7 +4,7 @@ import smarthome.device.domain.Actuator;
 import smarthome.device.domain.Sensor;
 import smarthome.device.infrastructure.ActuatorRepository;
 import smarthome.device.infrastructure.SensorRepository;
-import smarthome.device.presentation.PairingWebSocketHandler;
+import smarthome.websocket.WebSocketHandler;
 import smarthome.house.infrastructure.HouseRepository;
 import smarthome.security.JWTService;
 import smarthome.shared.exception.ConstraintViolationException;
@@ -14,7 +14,6 @@ import lombok.RequiredArgsConstructor;
 import org.springframework.stereotype.Service;
 
 import java.time.Instant;
-import java.util.ArrayList;
 import java.util.List;
 import java.util.Map;
 import java.util.UUID;
@@ -30,10 +29,13 @@ public class PairingService {
     private final HouseRepository houseRepository;
     private final SensorRepository sensorRepository;
     private final ActuatorRepository actuatorRepository;
-    private final PairingWebSocketHandler wsHandler;
+    private final WebSocketHandler wsHandler;
 
     public List<PendingDevice> list(String username) {
-        return pending.values().stream().toList();
+        return pending.values()
+                .stream()
+                .filter(v -> v.username().equals(username))
+                .toList();
     }
 
     public String request(String username, String deviceType, String deviceName, String deviceTopic) {
@@ -64,7 +66,7 @@ public class PairingService {
     public void accept(String pairingId, String username, Long houseId) {
         var p = pending.remove(pairingId);
         if (p == null || !p.username().equals(username)) {
-            return;
+            throw new IllegalArgumentException("Неверный пользователь");
         }
 
         try {
@@ -88,6 +90,7 @@ public class PairingService {
 
             p.future().complete(PairingResult.accepted(jwtService.getUsernameFromToken(jwt), jwt));
         } catch (Exception e) {
+            System.out.println(e.getMessage());
             p.future().completeExceptionally(e);
         }
     }
@@ -95,7 +98,7 @@ public class PairingService {
     public void decline(String pairingId, String username) {
         var p = pending.remove(pairingId);
         if (p == null || !p.username().equals(username)) {
-            return;
+            throw new IllegalArgumentException("Неверный пользователь");
         }
 
         p.future().complete(PairingResult.declined());
