@@ -8,14 +8,38 @@ import DevicesList from './DevicesList';
 import SensorHistoryTab from './SensorHistoryTab';
 import NetworkGraphTab from './NetworkGraphTab';
 import ScenarioLogsTab from './ScenarioLogsTab';
+import { NotificationProvider, useNotifications } from './NotificationContext';
 
 import './App.css';
-import {usePairingSocket} from "./usePairingSocker";
+import { usePairingSocket } from "./usePairingSocker";
 import PairingPanel from "./PairingPanel";
+
+// Компонент, который рендерит всплывашки (он должен быть внутри провайдера)
+function GlobalToasts() {
+  const { notifications } = useNotifications();
+  if (notifications.length === 0) return null;
+
+  return (
+    <div style={{
+      position: 'fixed', top: 20, right: 20, zIndex: 99999,
+      display: 'flex', flexDirection: 'column', gap: 10
+    }}>
+      {notifications.map(n => (
+        <div key={n.id} style={{
+          background: '#1f2330', borderLeft: '4px solid #60a5fa',
+          padding: '12px 16px', borderRadius: 6, color: '#fff',
+          boxShadow: '0 4px 12px rgba(0,0,0,0.5)', minWidth: 250, maxWidth: 400
+        }}>
+          {n.text}
+        </div>
+      ))}
+    </div>
+  );
+}
 
 function Root() {
   const [isAuthenticated, setIsAuthenticated] = useState(false);
-  const [view, setView] = useState('flow'); // По умолчанию после входа открываем flow
+  const [view, setView] = useState('flow');
   const [activeHouse, setActiveHouse] = useState(null);
   const [sensors, setSensors] = useState([]);
   const [actuators, setActuators] = useState([]);
@@ -59,7 +83,6 @@ function Root() {
     return ok;
   };
 
-  // Если не авторизован — показываем только форму
   if (!isAuthenticated) {
     return (
       <div style={{ minHeight: '100vh', display: 'flex', alignItems: 'center', justifyContent: 'center', background: '#0f1117' }}>
@@ -68,9 +91,11 @@ function Root() {
     );
   }
 
-  // Если авторизован — показываем интерфейс с табами
   return (
     <div style={{ height: '100vh', display: 'flex', flexDirection: 'column' }}>
+      {/* Глобальные всплывающие уведомления */}
+      <GlobalToasts />
+
       {/* Верхняя панель с табами */}
       <div style={{ display: 'flex', gap: 8, padding: '10px 20px', background: '#161922', borderBottom: '1px solid #2a2f3e' }}>
         <button className={`tab-btn ${view === 'flow' ? 'active' : ''}`} onClick={() => setView('flow')}>FlowBuilder</button>
@@ -86,28 +111,26 @@ function Root() {
       </div>
 
       {/* Контент */}
-        <div style={{ flex: 1, overflow: 'auto' }}>
-          {view === 'houses' && (
-            <div style={{ maxWidth: 480, margin: '40px auto' }}>
+      <div style={{ flex: 1, overflow: 'auto' }}>
+        {view === 'houses' && (
+          <div style={{ maxWidth: 480, margin: '40px auto' }}>
             <HousePanel
               onHouseCreated={(h) => console.log('Created:', h)}
               onHouseSelected={(h) => setActiveHouse(h)}
             />
           </div>
         )}
-
         {view === 'devices' && (
-            <div style={{ maxWidth: 900, margin: '40px auto' }}>
-              <DeviceForm onCreated={() => loadDevices()} />
-              <PairingPanel
-                  requests={pairing.requests}
-                  connected={pairing.connected}
-                  onAccept={handleAccept}
-                  onDecline={pairing.decline}
-              />
-            </div>
+          <div style={{ maxWidth: 900, margin: '40px auto' }}>
+            <DeviceForm onCreated={() => loadDevices()} />
+            <PairingPanel
+              requests={pairing.requests}
+              connected={pairing.connected}
+              onAccept={handleAccept}
+              onDecline={pairing.decline}
+            />
+          </div>
         )}
-
         {view === 'deviceslist' && <DevicesList />}
         {view === 'history' && <SensorHistoryTab />}
         {view === 'network' && <NetworkGraphTab />}
@@ -128,6 +151,8 @@ function Root() {
 
 ReactDOM.createRoot(document.getElementById('root')).render(
   <React.StrictMode>
-    <Root />
+    <NotificationProvider>
+      <Root />
+    </NotificationProvider>
   </React.StrictMode>
 );
