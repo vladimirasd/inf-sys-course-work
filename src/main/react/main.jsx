@@ -38,14 +38,21 @@ function GlobalToasts() {
 }
 
 function Root() {
-  const [isAuthenticated, setIsAuthenticated] = useState(false);
-  const [view, setView] = useState('flow');
+
   const [activeHouse, setActiveHouse] = useState(null);
   const [sensors, setSensors] = useState([]);
   const [actuators, setActuators] = useState([]);
   const [devicesLoading, setDevicesLoading] = useState(false);
-
-  const pairing = usePairingSocket();
+  const [isAuthenticated, setIsAuthenticated] = useState(
+    () => !!localStorage.getItem('username')
+  );
+  const [view, setView] = useState('flow');
+  const pairing = usePairingSocket(isAuthenticated);
+  
+  const handleLogout = () => {
+    localStorage.removeItem('username');
+    setIsAuthenticated(false);
+  };
 
   const loadDevices = async () => {
     setDevicesLoading(true);
@@ -107,7 +114,7 @@ function Root() {
         <button className={`tab-btn ${view === 'logs' ? 'active' : ''}`} onClick={() => setView('logs')}>logs</button>
         <div style={{ flex: 1 }} />
         <button className="tab-btn" onClick={loadDevices}>↻ Reload</button>
-        <button className="tab-btn" onClick={() => setIsAuthenticated(false)}>Logout</button>
+        <button className="tab-btn" onClick={handleLogout}>Logout</button>
       </div>
 
       {/* Контент */}

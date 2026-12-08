@@ -1,4 +1,4 @@
-import React, { createContext, useContext, useState } from 'react';
+import React, { createContext, useCallback, useContext, useRef, useState } from 'react';
 
 export interface AppNotification {
   id: number;
@@ -19,15 +19,19 @@ export const useNotifications = () => useContext(NotificationContext);
 
 export function NotificationProvider({ children }: { children: React.ReactNode }) {
   const [notifications, setNotifications] = useState<AppNotification[]>([]);
-  let idCounter = 0;
+  
+  // ⚡ useRef сохраняет значение между рендерами, счетчик не будет сбрасываться
+  const idCounter = useRef(0);
 
-  const addNotification = (text: string) => {
-    const id = Date.now() + idCounter++;
+  // ⚡ useCallback гарантирует, что функция не пересоздается при каждом рендере
+  const addNotification = useCallback((text: string) => {
+    const id = ++idCounter.current; // Инкрементируем ref
     setNotifications(prev => [...prev, { id, text }]);
+    
     setTimeout(() => {
       setNotifications(prev => prev.filter(n => n.id !== id));
-    }, 5000); // Исчезает через 5 сек
-  };
+    }, 5000);
+  }, []);
 
   return (
     <NotificationContext.Provider value={{ notifications, addNotification }}>

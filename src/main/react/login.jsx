@@ -31,10 +31,12 @@ export function AuthForm({ onLoginSuccess }) {
         body: JSON.stringify(payload),
       });
 
-      if (response.ok) {
-        onLoginSuccess(); // <-- Сообщаем main.jsx об успехе
-        return;
-      }
+    if (response.ok) {
+      // ⚡ Сохраняем имя пользователя для WebSocket
+      localStorage.setItem('username', name.trim()); 
+      onLoginSuccess(); 
+      return;
+    }
 
       const data = await response.json().catch(() => ({}));
       setError(data.error || `Ошибка ${response.status}`);

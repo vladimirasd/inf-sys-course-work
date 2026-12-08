@@ -6,7 +6,6 @@ import org.springframework.stereotype.Component;
 import org.springframework.web.socket.*;
 import org.springframework.web.socket.handler.TextWebSocketHandler;
 
-import java.net.URI;
 import java.util.Map;
 import java.util.concurrent.ConcurrentHashMap;
 
@@ -17,42 +16,39 @@ public class WebSocketHandler extends TextWebSocketHandler {
 
     @Override
     public void afterConnectionEstablished(@NonNull WebSocketSession session) {
-        String name = queryParam(session);
-        if (name == null || name.isBlank()) {
-            try {
-                session.close(CloseStatus.BAD_DATA);
-            } catch (Exception ignored) {}
-
+        // ⚡ Берем username из атрибутов, которые заполнил Interceptor
+        String username = (String) session.getAttributes().get("username");
+        
+        if (username == null || username.isBlank()) {
+            try { session.close(CloseStatus.BAD_DATA); } catch (Exception ignored) {}
             return;
         }
 
-        sessions.put(name, session);
+        sessions.put(username, session);
+        System.out.println("WebSocket connected for user: " + username);
     }
 
     @Override
     public void afterConnectionClosed(@NonNull WebSocketSession session, @NonNull CloseStatus status) {
-        sessions.values().removeIf(s -> s.getId().equals(session.getId()));
+        String username = (String) session.getAttributes().get("username");
+        if (username != null) {
+            sessions.remove(username);
+            System.out.println("WebSocket disconnected for user: " + username);
+        }
     }
 
     public void notifyUser(String username, String message) {
         var session = sessions.get(username);
         if (session == null || !session.isOpen()) {
+            System.err.println("NOTIFY USER: " + username + " (user not connected)");
             return;
         }
 
         try {
-            String json = mapper.writeValueAsString(Map.of("message", message));
-            session.sendMessage(new TextMessage(json));
-        } catch (Exception ignored) { }
-    }
-
-    private String queryParam(WebSocketSession session) {
-        URI uri = session.getUri();
-        if (uri == null || uri.getQuery() == null) return null;
-        for (String kv : uri.getQuery().split("&")) {
-            String[] p = kv.split("=", 2);
-            if (p.length == 2 && p[0].equals("name")) return p[1];
+            session.sendMessage(new TextMessage(message));
+            System.out.println("NOTIFIED USER: " + username + " MSG: " + message);
+        } catch (Exception e) {
+            System.err.println("Failed to send to " + username + ": " + e.getMessage());
         }
-        return null;
     }
 }
