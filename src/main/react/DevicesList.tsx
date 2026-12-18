@@ -183,9 +183,9 @@ export default function DevicesList() {
       const aData = aRes.ok ? await aRes.json() : [];
       const tData = tRes.ok ? await tRes.json() : [];
 
-      setSensors(Array.isArray(sData) ? sData : []);
-      setActuators(Array.isArray(aData) ? aData : []);
-      setAllTags(Array.isArray(tData) ? tData : []);
+      setSensors(Array.isArray(sData) ? sData.toSorted((a, b) => a.id - b.id) : []);
+      setActuators(Array.isArray(aData) ? aData.toSorted((a, b) => a.id - b.id) : []);
+      setAllTags(Array.isArray(tData) ? tData.toSorted((a, b) => a.id - b.id) : []);
     } catch (e) {
       console.error(e);
     }

@@ -44,6 +44,6 @@ public class Sensor {
         this.houseId = houseId;
         this.value = BigDecimal.ZERO;
         this.storesLog = true;
-        this.online = true;
+        this.online = false;
     }
 }

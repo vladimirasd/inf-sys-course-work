@@ -1,5 +1,6 @@
 package smarthome.device.application;
 
+import org.springframework.transaction.annotation.Transactional;
 import smarthome.device.domain.Actuator;
 import smarthome.device.domain.Sensor;
 import smarthome.device.infrastructure.ActuatorRepository;
@@ -16,6 +17,7 @@ import org.springframework.stereotype.Service;
 import java.time.Instant;
 import java.util.List;
 import java.util.Map;
+import java.util.Optional;
 import java.util.UUID;
 import java.util.concurrent.*;
 
@@ -63,6 +65,7 @@ public class PairingService {
         }
     }
 
+    @Transactional
     public void accept(String pairingId, String username, Long houseId) {
         var p = pending.remove(pairingId);
         if (p == null || !p.username().equals(username)) {
@@ -77,22 +80,40 @@ public class PairingService {
             if (!house.isOwnedBy(user.getId()))
                 throw new ConstraintViolationException("Дом не пренадлежит пользователю");
 
-            String jwt;
-            if ("sensor".equals(p.deviceType())) {
-                jwt = jwtService.generateSensorToken(username, houseId, p.deviceTopic());
-                sensorRepository.save(
-                        new Sensor(null, p.deviceName(), jwt, p.deviceTopic(), houseId));
-            } else {
-                jwt = jwtService.generateActuatorToken(username, houseId, p.deviceTopic());
-                actuatorRepository.save(
-                        new Actuator(null, p.deviceName(), jwt, p.deviceTopic(), houseId));
-            }
-
+            String jwt = "sensor".equals(p.deviceType())
+                    ? acceptSensor(p, username, houseId)
+                    : acceptActuator(p, username, houseId);
             p.future().complete(PairingResult.accepted(jwtService.getUsernameFromToken(jwt), jwt));
         } catch (Exception e) {
             System.out.println(e.getMessage());
             p.future().completeExceptionally(e);
         }
+    }
+
+    private String acceptSensor(PendingDevice p, String username, Long houseId) {
+        String jwt = jwtService.generateSensorToken(username, houseId, p.deviceTopic());
+        Sensor sensor = sensorRepository.findByMqttTopicAndHouseId(p.deviceTopic(), houseId)
+                .orElse(new Sensor(null, null, null, p.deviceTopic(), houseId));
+
+        sensor.setName(p.deviceName());
+        sensor.setJwt(jwt);
+
+        sensorRepository.save(sensor);
+
+        return jwt;
+    }
+
+    private String acceptActuator(PendingDevice p, String username, Long houseId) {
+        String jwt = jwtService.generateActuatorToken(username, houseId, p.deviceTopic());
+        Actuator actuator = actuatorRepository.findByMqttTopicAndHouseId(p.deviceTopic(), houseId)
+                .orElse(new Actuator(null, null, null, p.deviceTopic(), houseId));
+
+        actuator.setName(p.deviceName());
+        actuator.setJwt(jwt);
+
+        actuatorRepository.save(actuator);
+
+        return jwt;
     }
 
     public void decline(String pairingId, String username) {

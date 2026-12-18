@@ -15,6 +15,7 @@ public class TimerDtoMapper implements BaseDtoMapper<Timer, TimerDTO,
         Sensor sensor = new Sensor(null, timerCreateDTO.name(),
                 null, timerCreateDTO.mqttTopic(), timerCreateDTO.houseId());
         sensor.setStoresLog(false);
+        sensor.setOnline(true);
 
         Actuator resetActuator = new Actuator(null, timerCreateDTO.name() + " Reset",
                 null, timerCreateDTO.mqttTopic(), timerCreateDTO.houseId());

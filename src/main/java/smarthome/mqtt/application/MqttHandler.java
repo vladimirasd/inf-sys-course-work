@@ -89,7 +89,9 @@ public class MqttHandler {
                 }
             } else if (topic.kind().equals("status")) {
                 String s = m.getPayload();
+                System.out.println("STATUS: " + m.getPayload() + " -> " + s);
                 sensor.get().setOnline(s.equals("ONLINE"));
+                sensorRepository.save(sensor.get());
             }
         } catch (Exception e) {
             System.out.println(e.getMessage());
