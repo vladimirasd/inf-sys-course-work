@@ -4,15 +4,13 @@ import java.util.ArrayList;
 import java.util.List;
 import java.util.Objects;
 
-import lombok.EqualsAndHashCode;
-import lombok.Getter;
-import lombok.NoArgsConstructor;
-import lombok.Setter;
+import lombok.*;
 import smarthome.tag.domain.Tag;
 
 @Getter @Setter
 @NoArgsConstructor
 @EqualsAndHashCode(of = "id")
+@ToString
 public class Scenario{
     private Long id;
 

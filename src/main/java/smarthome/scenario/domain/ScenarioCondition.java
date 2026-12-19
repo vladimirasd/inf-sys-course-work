@@ -3,17 +3,13 @@ package smarthome.scenario.domain;
 import java.util.ArrayList;
 import java.util.List;
 
-
-import lombok.EqualsAndHashCode;
-import lombok.Getter;
-import lombok.NoArgsConstructor;
-import lombok.Setter;
+import lombok.*;
 
 
 @Getter @Setter
 @NoArgsConstructor
 @EqualsAndHashCode(of = "id")
-
+@ToString
 public class ScenarioCondition {
 
     private Long id;

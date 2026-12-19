@@ -23,16 +23,16 @@ export interface Actuator {
   tags?: Tag[];
 }
 
-export interface ConditionSensor { id: number; sensor: Sensor; num: number; }
-export interface ActionActuator  { id: number; actuator: Actuator; num: number; }
+export interface ConditionSensor { id: number | null; sensor: Sensor; num: number; }
+export interface ActionActuator  { id: number | null; actuator: Actuator; num: number; }
 
 export interface ScenarioCondition {
-  id: number;
+  id: number | null;
   compiledExpression: string;
   conditionSensors: ConditionSensor[];
 }
 export interface ScenarioAction {
-  id: number;
+  id: number | null;
   compiledExpression: string;
   actionActuators: ActionActuator[];
 }
@@ -41,6 +41,7 @@ export interface Scenario {
   name: string;
   descr: string;
   userId: number;
+  active: boolean;
   conditions: ScenarioCondition[];
   actions: ScenarioAction[];
   tags: Tag[];
@@ -141,7 +142,8 @@ export function graphToScenario(
   nodes: GraphNode[],
   edges: Edge[],
   opts: SerializeOptions = {},
-  scenarioTags: Tag[] = []
+  scenarioTags: Tag[] = [],
+  initialScenario: Scenario | undefined,
 ): Scenario {
   const getNode = (id: string) => nodes.find((n) => n.id === id);
   const inEdge = (id: string, idx: number) =>
@@ -217,12 +219,12 @@ export function graphToScenario(
     .map(([sensorId, num]) => {
       const node = nodes.find((n): n is SensorNode => n.kind === 'sensor' && n.sensor.id === sensorId);
       if (!node) return null;
-      return { id: node.sensor.id, sensor: node.sensor, num };
+      return { id: null, sensor: node.sensor, num };
     })
     .filter((x): x is ConditionSensor => x !== null);
 
   const actionActuators: ActionActuator[] = activeActuators.map((a, i) => ({
-    id: a.actuator.id,
+    id: null,
     actuator: a.actuator,
     num: i + 1,
   }));
@@ -243,19 +245,340 @@ export function graphToScenario(
 
   const compiledAction = actionParts.join(' ');
 
+  console.log(opts);
   return {
     id: opts.scenarioId ?? 0,
-    name: opts.name ?? 'New scenario',
+    name: opts.name ?? 'Без названия',
     descr: opts.descr ?? '',
     userId: opts.userId ?? 0,
+    active: true,
     conditions: compiledCondition
-      ? [{ id: 0, compiledExpression: compiledCondition, conditionSensors }]
+      ? [{ id: null, compiledExpression: compiledCondition, conditionSensors }]
       : [],
     actions: actionActuators.length
-      ? [{ id: 0, compiledExpression: compiledAction, actionActuators }]
+      ? [{ id: null, compiledExpression: compiledAction, actionActuators }]
       : [],
     tags: scenarioTags,
   };
+}
+
+// ============================================================
+// Reverse compiler (Scenario -> Graph)
+// ============================================================
+
+interface ParseToken {
+  type: 'num' | 'var' | 'op' | 'lparen' | 'rparen' | 'comma' | 'keyword';
+  value: string;
+}
+
+function tokenize(expr: string): ParseToken[] {
+  const tokens: ParseToken[] = [];
+  let i = 0;
+  while (i < expr.length) {
+    const c = expr[i];
+    if (/\s/.test(c)) { i++; continue; }
+    if (c === '(') { tokens.push({ type: 'lparen', value: '(' }); i++; continue; }
+    if (c === ')') { tokens.push({ type: 'rparen', value: ')' }); i++; continue; }
+    if (c === ',') { tokens.push({ type: 'comma', value: ',' }); i++; continue; }
+
+    const two = expr.substring(i, i + 2);
+    if (two === '>=' || two === '<=' || two === '!=') {
+      tokens.push({ type: 'op', value: two }); i += 2; continue;
+    }
+    if ('+-*/<>=!'.includes(c)) { tokens.push({ type: 'op', value: c }); i++; continue; }
+
+    if (c === 'v' && i + 1 < expr.length && /\d/.test(expr[i + 1])) {
+      let j = i + 1;
+      while (j < expr.length && /\d/.test(expr[j])) j++;
+      tokens.push({ type: 'var', value: expr.substring(i, j) });
+      i = j; continue;
+    }
+    if (/\d/.test(c) || (c === '.' && i + 1 < expr.length && /\d/.test(expr[i + 1]))) {
+      let j = i; let hasDot = false;
+      while (j < expr.length) {
+        if (/\d/.test(expr[j])) { j++; continue; }
+        if (expr[j] === '.' && !hasDot) { hasDot = true; j++; continue; }
+        break;
+      }
+      tokens.push({ type: 'num', value: expr.substring(i, j) });
+      i = j; continue;
+    }
+    if (/[A-Z]/.test(c)) {
+      let j = i;
+      while (j < expr.length && /[A-Z]/.test(expr[j])) j++;
+      tokens.push({ type: 'keyword', value: expr.substring(i, j) });
+      i = j; continue;
+    }
+    i++;
+  }
+  return tokens;
+}
+
+function parseExprToGraph(
+    expr: string,
+    nodes: GraphNode[],
+    edges: Edge[],
+    sensorNodeIds: Map<number, string>
+): string | null {
+  const tokens = tokenize(expr);
+  if (tokens.length === 0) return null;
+
+  let pos = 0;
+  const peek = () => tokens[pos];
+  const next = () => tokens[pos++];
+  const expect = (type: string) => {
+    const t = next();
+    if (!t || t.type !== type) throw new Error(`Expected ${type}`);
+    return t;
+  };
+
+  function makeOpNode(opType: OperationType, argIds: (string | null)[]): string | null {
+    const def = OPERATIONS.find(o => o.type === opType);
+    if (!def) return null;
+    const nodeId = nextId();
+    nodes.push({ kind: 'operation', id: nodeId, operation: def, x: 0, y: 0 });
+    argIds.forEach((argId, i) => {
+      if (argId) edges.push({ id: nextId(), from: argId, to: nodeId, inputIndex: i });
+    });
+    return nodeId;
+  }
+
+  function parseFactor(): string | null {
+    const t = peek();
+    if (!t) return null;
+
+    if (t.type === 'keyword' && t.value === 'IF') {
+      next();
+      expect('lparen');
+      const cond = parseExpr();
+      expect('comma');
+      const thenB = parseExpr();
+      expect('comma');
+      const elseB = parseExpr();
+      expect('rparen');
+      return makeOpNode('IF', [cond, thenB, elseB]);
+    }
+    if (t.type === 'lparen') {
+      next();
+      const e = parseExpr();
+      expect('rparen');
+      return e;
+    }
+    if (t.type === 'var') {
+      next();
+      const num = parseInt(t.value.substring(1));
+      return sensorNodeIds.get(num) || null;
+    }
+    if (t.type === 'num') {
+      next();
+      const nodeId = nextId();
+      nodes.push({ kind: 'const', id: nodeId, value: parseFloat(t.value), raw: t.value, x: 0, y: 0 });
+      return nodeId;
+    }
+    return null;
+  }
+
+  function parseTerm(): string | null {
+    let left = parseFactor();
+    while (peek()?.type === 'op' && ['*', '/'].includes(peek()!.value)) {
+      const op = next().value;
+      left = makeOpNode(op === '*' ? 'MULTIPLY' : 'DIVIDE', [left, parseFactor()]);
+    }
+    return left;
+  }
+  function parseArith(): string | null {
+    let left = parseTerm();
+    while (peek()?.type === 'op' && ['+', '-'].includes(peek()!.value)) {
+      const op = next().value;
+      left = makeOpNode(op === '+' ? 'ADD' : 'SUBTRACT', [left, parseTerm()]);
+    }
+    return left;
+  }
+  function parseCompare(): string | null {
+    const left = parseArith();
+    const t = peek();
+    if (t?.type === 'op' && ['>', '<', '>=', '<=', '=', '!='].includes(t.value)) {
+      next();
+      const map: Record<string, OperationType> = {
+        '>': 'GT', '<': 'LT', '>=': 'GTE', '<=': 'LTE', '=': 'EQ', '!=': 'NEQ',
+      };
+      return makeOpNode(map[t.value], [left, parseArith()]);
+    }
+    return left;
+  }
+  function parseNot(): string | null {
+    if (peek()?.type === 'keyword' && peek()?.value === 'NOT') {
+      next();
+      return makeOpNode('NOT', [parseNot()]);
+    }
+    return parseCompare();
+  }
+  function parseAnd(): string | null {
+    let left = parseNot();
+    while (peek()?.type === 'keyword' && peek()?.value === 'AND') {
+      next();
+      left = makeOpNode('AND', [left, parseNot()]);
+    }
+    return left;
+  }
+  function parseOr(): string | null {
+    let left = parseAnd();
+    while (peek()?.type === 'keyword' && peek()?.value === 'OR') {
+      next();
+      left = makeOpNode('OR', [left, parseAnd()]);
+    }
+    return left;
+  }
+  function parseExpr(): string | null { return parseOr(); }
+
+  try { return parseExpr(); } catch (e) { console.error('Parse error:', e); return null; }
+}
+
+function parseActionExpr(expr: string): Map<number, string> {
+  const result = new Map<number, string>();
+  if (!expr) return result;
+
+  let i = 0, parenDepth = 0;
+  let currentNum: number | null = null;
+  let currentStart = -1;
+  const flush = (endIdx: number) => {
+    if (currentNum !== null && currentStart >= 0) {
+      result.set(currentNum, expr.substring(currentStart, endIdx).trim());
+    }
+  };
+
+  while (i < expr.length) {
+    const c = expr[i];
+    if (parenDepth === 0 && /\d/.test(c)) {
+      let j = i;
+      while (j < expr.length && /\d/.test(expr[j])) j++;
+      if (expr[j] === ':') {
+        flush(i);
+        currentNum = parseInt(expr.substring(i, j));
+        currentStart = j + 1;
+        i = j + 1;
+        continue;
+      }
+    }
+    if (c === '(') parenDepth++;
+    else if (c === ')') parenDepth--;
+    i++;
+  }
+  flush(expr.length);
+  return result;
+}
+
+function autoLayout(nodes: GraphNode[], edges: Edge[]): void {
+  if (nodes.length === 0) return;
+  const incoming = new Map<string, string[]>();
+  const outgoing = new Map<string, string[]>();
+  nodes.forEach(n => { incoming.set(n.id, []); outgoing.set(n.id, []); });
+  edges.forEach(e => {
+    incoming.get(e.to)?.push(e.from);
+    outgoing.get(e.from)?.push(e.to);
+  });
+
+  const depth = new Map<string, number>();
+  const queue: string[] = [];
+  nodes.forEach(n => {
+    if ((incoming.get(n.id) || []).length === 0) {
+      depth.set(n.id, 0);
+      queue.push(n.id);
+    }
+  });
+  while (queue.length > 0) {
+    const id = queue.shift()!;
+    const d = depth.get(id)!;
+    (outgoing.get(id) || []).forEach(nid => {
+      const ex = depth.get(nid);
+      if (ex === undefined || ex < d + 1) {
+        depth.set(nid, d + 1);
+        queue.push(nid);
+      }
+    });
+  }
+  nodes.forEach(n => { if (!depth.has(n.id)) depth.set(n.id, 0); });
+
+  const byDepth = new Map<number, GraphNode[]>();
+  nodes.forEach(n => {
+    const d = depth.get(n.id)!;
+    if (!byDepth.has(d)) byDepth.set(d, []);
+    byDepth.get(d)!.push(n);
+  });
+
+  const xGap = 240, yGap = 140;
+  byDepth.forEach((group, d) => {
+    group.forEach((n, i) => { n.x = 50 + d * xGap; n.y = 50 + i * yGap; });
+  });
+}
+
+export function graphFromScenario(
+    scenario: Scenario,
+    sensors: Sensor[],
+    actuators: Actuator[]
+): { nodes: GraphNode[]; edges: Edge[] } {
+  const nodes: GraphNode[] = [];
+  const edges: Edge[] = [];
+  if (!scenario) return { nodes, edges };
+
+  const sensorMap = new Map((sensors || []).map(s => [s.id, s]));
+  const actuatorMap = new Map((actuators || []).map(a => [a.id, a]));
+
+  const sensorNodeIds = new Map<number, string>();
+  const conditionSensors = scenario.conditions?.[0]?.conditionSensors || [];
+  conditionSensors.forEach(cs => {
+    const sensor = sensorMap.get(cs.id) || cs.sensor;
+    if (!sensor) return;
+    const nodeId = nextId();
+    sensorNodeIds.set(cs.num, nodeId);
+    nodes.push({ kind: 'sensor', id: nodeId, sensor, x: 0, y: 0 });
+  });
+
+  let conditionRootId: string | null = null;
+  const condExpr = scenario.conditions?.[0]?.compiledExpression || '';
+  if (condExpr) {
+    conditionRootId = parseExprToGraph(condExpr, nodes, edges, sensorNodeIds);
+  }
+
+  const actionExpr = scenario.actions?.[0]?.compiledExpression || '';
+  const actionMap = parseActionExpr(actionExpr);
+  const actionActuators = scenario.actions?.[0]?.actionActuators || [];
+
+  actionActuators.forEach(aa => {
+    const actuator = actuatorMap.get(aa.actuator?.id) || aa.actuator;
+    if (!actuator) return;
+    const nodeId = nextId();
+    nodes.push({ kind: 'actuator', id: nodeId, actuator, x: 0, y: 0 });
+
+    if (conditionRootId) {
+      edges.push({ id: nextId(), from: conditionRootId, to: nodeId, inputIndex: 0 });
+    }
+
+    const valExpr = actionMap.get(aa.num);
+    if (valExpr !== undefined) {
+      const trimmed = valExpr.trim();
+      if (/^-?\d+(\.\d+)?$/.test(trimmed)) {
+        const valNodeId = nextId();
+        nodes.push({ kind: 'const', id: valNodeId, value: parseFloat(trimmed), raw: trimmed, x: 0, y: 0 });
+        edges.push({ id: nextId(), from: valNodeId, to: nodeId, inputIndex: 1 });
+      } else {
+        let valRootId: string | null = null;
+        try {
+          valRootId = parseExprToGraph(trimmed, nodes, edges, sensorNodeIds);
+        } catch { valRootId = null; }
+        if (valRootId) {
+          edges.push({ id: nextId(), from: valRootId, to: nodeId, inputIndex: 1 });
+        } else {
+          const textNodeId = nextId();
+          nodes.push({ kind: 'text', id: textNodeId, value: trimmed, x: 0, y: 0 });
+          edges.push({ id: nextId(), from: textNodeId, to: nodeId, inputIndex: 1 });
+        }
+      }
+    }
+  });
+
+  autoLayout(nodes, edges);
+  return { nodes, edges };
 }
 
 // ============================================================
@@ -266,6 +589,7 @@ interface FlowBuilderProps {
   actuators?: Actuator[];
   onScenarioChange?: (scenario: Scenario) => void;
   scenarioMeta?: SerializeOptions;
+  initialScenario?: Scenario;
 }
 
 const DEFAULT_SENSORS: Sensor[] = [];
@@ -276,6 +600,7 @@ export default function FlowBuilder({
   actuators = DEFAULT_ACTUATORS,
   onScenarioChange,
   scenarioMeta,
+  initialScenario,
 }: FlowBuilderProps) {
   const [nodes, setNodes] = useState<GraphNode[]>([]);
   const [edges, setEdges] = useState<Edge[]>([]);
@@ -294,6 +619,23 @@ export default function FlowBuilder({
   const [saving, setSaving] = useState(false);
   const [saveError, setSaveError] = useState<string | null>(null);
   const [saveSuccess, setSaveSuccess] = useState<string | null>(null);
+
+  const [name, setName] = useState<string>(
+      () => initialScenario?.name ?? scenarioMeta?.name ?? 'Без названия'
+  );
+
+  const initializedRef = useRef(false);
+
+  useEffect(() => {
+    if (initializedRef.current) return;
+    if (!initialScenario) { initializedRef.current = true; return; }
+    const { nodes: n, edges: e } = graphFromScenario(initialScenario, sensors, actuators);
+    setNodes(n);
+    setEdges(e);
+    if (initialScenario.tags) setScenarioTags(initialScenario.tags);
+    initializedRef.current = true;
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, []);
 
   useEffect(() => {
     fetch('/api/tags', { credentials: 'include' })
@@ -408,9 +750,15 @@ export default function FlowBuilder({
   };
 
   const scenario = useMemo(
-    () => graphToScenario(nodes, edges, scenarioMeta, scenarioTags),
-    [nodes, edges, scenarioMeta, scenarioTags]
+    () => graphToScenario(
+        nodes, edges,
+        { ...scenarioMeta, name },
+        scenarioTags,
+        initialScenario
+    ),
+    [nodes, edges, scenarioMeta, scenarioTags, name]
   );
+  console.log(scenario);
 
   useEffect(() => {
     onScenarioChange?.(scenario);
@@ -425,6 +773,11 @@ export default function FlowBuilder({
   };
 
   const saveScenario = async () => {
+    if (!name.trim()) {
+      setSaveError('Введите название сценария');
+      return;
+    }
+
     if (scenario.conditions.length === 0) {
       setSaveError('Добавьте хотя бы одно условие');
       return;
@@ -436,7 +789,8 @@ export default function FlowBuilder({
 
     setSaving(true); setSaveError(null); setSaveSuccess(null);
     try {
-      const res = await fetch('/api/scenarios/create', {
+      const uri = initialScenario ? '/api/scenarios/update' : '/api/scenarios/create';
+      const res = await fetch(uri, {
         method: 'POST',
         headers: { 'Content-Type': 'application/json' },
         credentials: 'include',
@@ -453,7 +807,7 @@ export default function FlowBuilder({
   };
 
   return (
-    <div style={{ display: 'flex', flexDirection: 'column', height: '100vh' }}>
+    <div style={{ display: 'flex', flexDirection: 'column', height: '100%', minHeight: 0 }}>
       <div className="flow-builder" style={{ flex: 1 }}>
         
         {/* ===== Left palette ===== */}
@@ -693,19 +1047,42 @@ export default function FlowBuilder({
         </div>
       </div>
 
-      {/* ===== Нижняя панель с кнопкой сохранения ===== */}
-      <div style={{ 
+      {/* ===== Нижняя панель с именем и кнопкой сохранения ===== */}
+      <div style={{
         padding: '16px 24px', background: '#161922', borderTop: '1px solid #2a2f3e',
-        display: 'flex', alignItems: 'center', gap: 16
+        display: 'flex', alignItems: 'center', gap: 16, flexWrap: 'wrap'
       }}>
+        {/* ⬇️ НОВОЕ — поле имени */}
+        <div style={{ display: 'flex', alignItems: 'center', gap: 8 }}>
+          <label style={{ color: '#8b93a7', fontSize: 14, whiteSpace: 'nowrap' }}>
+            Название:
+          </label>
+          <input
+              type="text"
+              value={name}
+              onChange={(e) => setName(e.target.value)}
+              placeholder="Введите название сценария"
+              style={{
+                padding: '10px 14px',
+                background: '#0f1117',
+                border: '1px solid #2a2f3e',
+                color: '#fff',
+                borderRadius: 6,
+                fontSize: 14,
+                minWidth: 280,
+                outline: 'none'
+              }}
+          />
+        </div>
+
         <button
-          onClick={saveScenario}
-          disabled={saving}
-          style={{
-            padding: '12px 32px', background: '#4ade80', color: '#0f1117',
-            border: 'none', borderRadius: '8px', fontWeight: 'bold', fontSize: '16px',
-            cursor: saving ? 'not-allowed' : 'pointer', opacity: saving ? 0.7 : 1
-          }}
+            onClick={saveScenario}
+            disabled={saving}
+            style={{
+              padding: '12px 32px', background: '#4ade80', color: '#0f1117',
+              border: 'none', borderRadius: '8px', fontWeight: 'bold', fontSize: '16px',
+              cursor: saving ? 'not-allowed' : 'pointer', opacity: saving ? 0.7 : 1
+            }}
         >
           {saving ? 'Сохранение...' : '💾 Сохранить сценарий'}
         </button>

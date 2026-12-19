@@ -49,8 +49,9 @@ public class ScenarioController {
     }
 
     @PostMapping ("/api/scenarios/update")
-    public void updateScenario(@RequestBody Scenario scenario, Long userId){
-        scenarioService.updateScenario(scenario, userId);
+    public void updateScenario(@RequestBody Scenario scenario, @AuthenticationPrincipal User user){
+        System.out.println(scenario);
+        scenarioService.updateScenario(scenario, user.getId());
     }
 
 

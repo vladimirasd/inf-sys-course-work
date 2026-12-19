@@ -148,11 +148,12 @@ public class ScenarioService {
     public void checkScenario( Optional<Scenario> scenario, Long userId){
 
         if (scenario.isEmpty()) {
-            throw new RuntimeException("Scenario not found");
+            throw new RuntimeException("Сценарий не найден");
         }
 
         if (!scenario.get().getUserId().equals(userId)) {
-            throw new RuntimeException("Scenario does not belong to user");
+            throw new RuntimeException("Пользователь " + userId + " не может изменить сценарий пользователя "
+                    + scenario.get().getUserId());
         }
 
     }

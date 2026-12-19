@@ -42,7 +42,7 @@ public class PairingService {
 
     public String request(String username, String deviceType, String deviceName, String deviceTopic) {
         if (!"sensor".equals(deviceType) && !"actuator".equals(deviceType))
-            throw new IllegalArgumentException("deviceType must be sensor|actuator");
+            throw new IllegalArgumentException("deviceType должен быть sensor или actuator");
 
         String id = UUID.randomUUID().toString();
         pending.put(id, new PendingDevice(id, username, deviceType, deviceName,
@@ -55,7 +55,7 @@ public class PairingService {
     public PairingResult wait(String pairingId, long timeoutSeconds) throws Exception {
         var p = pending.get(pairingId);
         if (p == null) {
-            throw new IllegalArgumentException("Unknown pairingId");
+            throw new IllegalArgumentException("Неизвестный pairingId");
         }
 
         try {

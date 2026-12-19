@@ -1,12 +1,10 @@
 package smarthome.scenario.domain;
-import lombok.EqualsAndHashCode;
-import lombok.Getter;
-import lombok.NoArgsConstructor;
-import lombok.Setter;
+import lombok.*;
 import smarthome.device.domain.Actuator;
 
 @Getter @Setter
 @NoArgsConstructor
+@ToString
 public class ActionActuator {
 
     private Long id;
