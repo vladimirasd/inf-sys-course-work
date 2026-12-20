@@ -89,8 +89,21 @@ export interface OperationNode{ kind: 'operation'; id: string; operation: Operat
 export interface ConstNode    { kind: 'const';     id: string; value: number; raw: string; x: number; y: number; }
 export interface TextNode     { kind: 'text';      id: string; value: string;              x: number; y: number; }
 
-export type GraphNode = SensorNode | ActuatorNode | OperationNode | ConstNode | TextNode;
+export interface CommandNode {
+  kind: 'command';
+  id: string;
+  inputs: number;
+  x: number;
+  y: number;
+}
+
+export type GraphNode = SensorNode | ActuatorNode | OperationNode | ConstNode | TextNode | CommandNode;
 export interface Edge { id: string; from: string; to: string; inputIndex: number; }
+
+const MAX_COMMAND_INPUTS = 9;
+const MIN_COMMAND_INPUTS = 1;
+const COMMAND_INPUT_TOP = 55;
+const COMMAND_INPUT_SPACING = 25;
 
 let idCounter = 0;
 const nextId = () => `n_${Date.now()}_${idCounter++}`;
@@ -176,7 +189,24 @@ export function graphToScenario(
     } else if (n.kind === 'actuator') {
       result = 'NULL';
     } else if (n.kind === 'text') {
-      result = n.value;
+      result = '"' + n.value + '"';
+    } else if (n.kind === 'command') {
+      const cmdEdge = inEdge(nodeId, 0);
+      if (!cmdEdge) {
+        result = 'NULL';
+      } else {
+        const cmdStr = compile(cmdEdge.from);
+        if (cmdStr === 'NULL') {
+          result = 'NULL';
+        } else {
+          const args: string[] = [];
+          for (let i = 1; i < n.inputs; i++) {
+            const e = inEdge(nodeId, i);
+            if (e) args.push(compile(e.from));
+          }
+          result = JSON.stringify([cmdStr, ...args]);
+        }
+      }
     } else {
       const args = Array.from({ length: n.operation.inputs }, (_, i) => {
         const e = inEdge(nodeId, i);
@@ -240,10 +270,10 @@ export function graphToScenario(
       payloadVal = compile(e.from);
     }
     
-    actionParts.push(`${num}:${payloadVal || '0'}`);
+    actionParts.push(`"${num}":${payloadVal || '0'}`);
   });
 
-  const compiledAction = actionParts.join(' ');
+  const compiledAction = '{' + actionParts.join(' ') + '}';
 
   console.log(opts);
   return {
@@ -267,7 +297,7 @@ export function graphToScenario(
 // ============================================================
 
 interface ParseToken {
-  type: 'num' | 'var' | 'op' | 'lparen' | 'rparen' | 'comma' | 'keyword';
+  type: 'num' | 'var' | 'op' | 'lparen' | 'rparen' | 'comma' | 'keyword' | 'string';
   value: string;
 }
 
@@ -280,6 +310,34 @@ function tokenize(expr: string): ParseToken[] {
     if (c === '(') { tokens.push({ type: 'lparen', value: '(' }); i++; continue; }
     if (c === ')') { tokens.push({ type: 'rparen', value: ')' }); i++; continue; }
     if (c === ',') { tokens.push({ type: 'comma', value: ',' }); i++; continue; }
+
+    if (c === '"') {
+      let j = i + 1;
+      let value = '';
+      let closed = false;
+      while (j < expr.length) {
+        if (expr[j] === '\\' && j + 1 < expr.length) {
+          const next = expr[j + 1];
+          switch (next) {
+            case 'n': value += '\n'; break;
+            case 't': value += '\t'; break;
+            case 'r': value += '\r'; break;
+            case '"': value += '"';  break;
+            case '\\': value += '\\'; break;
+            default:  value += next;
+          }
+          j += 2;
+          continue;
+        }
+        if (expr[j] === '"') { closed = true; j++; break; }
+        value += expr[j++];
+      }
+      if (closed) {
+        tokens.push({ type: 'string', value });
+        i = j; continue;
+      }
+      // незакрытая строка — пропускаем кавычку и идём дальше
+    }
 
     const two = expr.substring(i, i + 2);
     if (two === '>=' || two === '<=' || two === '!=') {
@@ -369,6 +427,12 @@ function parseExprToGraph(
       const num = parseInt(t.value.substring(1));
       return sensorNodeIds.get(num) || null;
     }
+    if (t.type === 'string') {
+      next();
+      const nodeId = nextId();
+      nodes.push({ kind: 'text', id: nodeId, value: t.value, x: 0, y: 0 });
+      return nodeId;
+    }
     if (t.type === 'num') {
       next();
       const nodeId = nextId();
@@ -434,11 +498,31 @@ function parseExprToGraph(
   try { return parseExpr(); } catch (e) { console.error('Parse error:', e); return null; }
 }
 
-function parseActionExpr(expr: string): Map<number, string> {
-  const result = new Map<number, string>();
-  if (!expr) return result;
+function parseActionExpr(expr: string): Map<number, any> {
+  const result = new Map<number, any>();
+  if (!expr || !expr.trim()) return result;
+  const trimmed = expr.trim();
 
-  let i = 0, parenDepth = 0;
+  // --- Новый формат: {"1":[...],"2":[...]} ---
+  if (trimmed.startsWith('{')) {
+    try {
+      const obj = JSON.parse(trimmed);
+      console.log("PARSED: ", obj);
+      if (obj && typeof obj === 'object' && !Array.isArray(obj)) {
+        for (const [k, v] of Object.entries(obj)) {
+          const num = parseInt(k, 10);
+          if (!isNaN(num)) result.set(num, v);
+        }
+        return result;
+      }
+    } catch (e) {
+      console.error('Failed to parse action JSON:', e);
+    }
+    return result;
+  }
+
+  // --- Legacy fallback: "1:val 2:val" ---
+  let i = 0, parenDepth = 0, bracketDepth = 0, inString = false;
   let currentNum: number | null = null;
   let currentStart = -1;
   const flush = (endIdx: number) => {
@@ -446,15 +530,20 @@ function parseActionExpr(expr: string): Map<number, string> {
       result.set(currentNum, expr.substring(currentStart, endIdx).trim());
     }
   };
-
   while (i < expr.length) {
     const c = expr[i];
-    if (parenDepth === 0 && /\d/.test(c)) {
+    if (inString) {
+      if (c === '\\') { i += 2; continue; }
+      if (c === '"') inString = false;
+      i++; continue;
+    }
+    if (c === '"') { inString = true; i++; continue; }
+    if (parenDepth === 0 && bracketDepth === 0 && /\d/.test(c)) {
       let j = i;
       while (j < expr.length && /\d/.test(expr[j])) j++;
       if (expr[j] === ':') {
         flush(i);
-        currentNum = parseInt(expr.substring(i, j));
+        currentNum = parseInt(expr.substring(i, j), 10);
         currentStart = j + 1;
         i = j + 1;
         continue;
@@ -462,10 +551,23 @@ function parseActionExpr(expr: string): Map<number, string> {
     }
     if (c === '(') parenDepth++;
     else if (c === ')') parenDepth--;
+    else if (c === '[') bracketDepth++;
+    else if (c === ']') bracketDepth--;
     i++;
   }
   flush(expr.length);
   return result;
+}
+
+function isCleanExpression(s: string): boolean {
+  const tokens = tokenize(s);
+  if (tokens.length === 0) return false;
+  let reconstructed = '';
+  for (const tk of tokens) {
+    reconstructed += tk.type === 'string' ? JSON.stringify(tk.value) : tk.value;
+  }
+  const sNoWs = s.replace(/\s+/g, '');
+  return reconstructed === sNoWs;
 }
 
 function autoLayout(nodes: GraphNode[], edges: Edge[]): void {
@@ -542,6 +644,7 @@ export function graphFromScenario(
 
   const actionExpr = scenario.actions?.[0]?.compiledExpression || '';
   const actionMap = parseActionExpr(actionExpr);
+  console.log(actionMap);
   const actionActuators = scenario.actions?.[0]?.actionActuators || [];
 
   actionActuators.forEach(aa => {
@@ -554,26 +657,71 @@ export function graphFromScenario(
       edges.push({ id: nextId(), from: conditionRootId, to: nodeId, inputIndex: 0 });
     }
 
-    const valExpr = actionMap.get(aa.num);
-    if (valExpr !== undefined) {
-      const trimmed = valExpr.trim();
-      if (/^-?\d+(\.\d+)?$/.test(trimmed)) {
-        const valNodeId = nextId();
-        nodes.push({ kind: 'const', id: valNodeId, value: parseFloat(trimmed), raw: trimmed, x: 0, y: 0 });
-        edges.push({ id: nextId(), from: valNodeId, to: nodeId, inputIndex: 1 });
-      } else {
+    const valValue = actionMap.get(aa.num);
+    if (valValue === undefined || valValue === 'NULL') return;
+
+    // --- Массив => command node ---
+    if (Array.isArray(valValue)) {
+      const cmdNodeId = nextId();
+      nodes.push({ kind: 'command', id: cmdNodeId, inputs: valValue.length, x: 0, y: 0 });
+      edges.push({ id: nextId(), from: cmdNodeId, to: nodeId, inputIndex: 1 });
+
+      valValue.forEach((argVal, idx) => {
+        const exprStr = String(argVal).trim();
+        let argNodeId: string | null = null;
+        if (/^-?\d+(\.\d+)?$/.test(exprStr)) {
+          const cid = nextId();
+          nodes.push({ kind: 'const', id: cid, value: parseFloat(exprStr), raw: exprStr, x: 0, y: 0 });
+          argNodeId = cid;
+        } else if (isCleanExpression(exprStr)) {
+          try {
+            argNodeId = parseExprToGraph(exprStr, nodes, edges, sensorNodeIds);
+          } catch { argNodeId = null; }
+        }
+        if (!argNodeId) {
+          const tid = nextId();
+          const unquotedStr = exprStr.replace(/^["']|["']$/g, '')
+          nodes.push({ kind: 'text', id: tid, value: unquotedStr, x: 0, y: 0 });
+          argNodeId = tid;
+        }
+        edges.push({ id: nextId(), from: argNodeId, to: cmdNodeId, inputIndex: idx });
+      });
+      return;
+    }
+
+    // --- Число => const node напрямую ---
+    if (typeof valValue === 'number') {
+      const cid = nextId();
+      nodes.push({ kind: 'const', id: cid, value: valValue, raw: String(valValue), x: 0, y: 0 });
+      edges.push({ id: nextId(), from: cid, to: nodeId, inputIndex: 1 });
+      return;
+    }
+
+    // --- Строка => const / выражение / text ---
+    if (typeof valValue === 'string') {
+      const exprStr = valValue.trim();
+
+      if (/^-?\d+(\.\d+)?$/.test(exprStr)) {
+        const cid = nextId();
+        nodes.push({ kind: 'const', id: cid, value: parseFloat(exprStr), raw: exprStr, x: 0, y: 0 });
+        edges.push({ id: nextId(), from: cid, to: nodeId, inputIndex: 1 });
+        return;
+      }
+
+      if (isCleanExpression(exprStr)) {
         let valRootId: string | null = null;
-        try {
-          valRootId = parseExprToGraph(trimmed, nodes, edges, sensorNodeIds);
-        } catch { valRootId = null; }
+        try { valRootId = parseExprToGraph(exprStr, nodes, edges, sensorNodeIds); }
+        catch { valRootId = null; }
         if (valRootId) {
           edges.push({ id: nextId(), from: valRootId, to: nodeId, inputIndex: 1 });
-        } else {
-          const textNodeId = nextId();
-          nodes.push({ kind: 'text', id: textNodeId, value: trimmed, x: 0, y: 0 });
-          edges.push({ id: nextId(), from: textNodeId, to: nodeId, inputIndex: 1 });
+          return;
         }
       }
+
+      // Фолбэк: text-нода (например "cmd1" или произвольная строка)
+      const tid = nextId();
+      nodes.push({ kind: 'text', id: tid, value: exprStr, x: 0, y: 0 });
+      edges.push({ id: nextId(), from: tid, to: nodeId, inputIndex: 1 });
     }
   });
 
@@ -653,16 +801,36 @@ export default function FlowBuilder({
 
   const getNode = useCallback((id: string) => nodes.find((n) => n.id === id), [nodes]);
 
-  const addNode = (type: 'sensor' | 'actuator' | 'operation' | 'const' | 'text', payload: any, x: number, y: number) => {
+  const addNode = (type: 'sensor' | 'actuator' | 'operation' | 'const' | 'text' | 'command',
+                   payload: any, x: number, y: number) => {
     if (type === 'sensor') setNodes((p) => [...p, { kind: 'sensor', id: nextId(), sensor: payload, x, y }]);
     else if (type === 'actuator') setNodes((p) => [...p, { kind: 'actuator', id: nextId(), actuator: payload, x, y }]);
     else if (type === 'const') {
       const raw = typeof payload === 'string' ? payload : String(payload);
       const num = parseFloat(raw);
       setNodes((p) => [...p, { kind: 'const', id: nextId(), value: isNaN(num) ? 0 : num, raw, x, y }]);
+    } else if (type === 'command') {
+      setNodes((p) => [...p, { kind: 'command', id: nextId(), inputs: 1, x, y }]);
     } else if (type === 'text') {
       setNodes((p) => [...p, { kind: 'text', id: nextId(), value: String(payload), x, y }]);
     } else setNodes((p) => [...p, { kind: 'operation', id: nextId(), operation: payload, x, y }]);
+  };
+
+  const addCommandInput = (id: string) => {
+    const node = nodes.find(n => n.id === id);
+    if (!node || node.kind !== 'command' || node.inputs >= MAX_COMMAND_INPUTS) return;
+    setNodes(p => p.map(n =>
+        n.id === id && n.kind === 'command' ? { ...n, inputs: n.inputs + 1 } : n));
+  };
+
+  const removeCommandInput = (id: string) => {
+    const node = nodes.find(n => n.id === id);
+    if (!node || node.kind !== 'command' || node.inputs <= MIN_COMMAND_INPUTS) return;
+    const newInputs = node.inputs - 1;
+    setNodes(p => p.map(n =>
+        n.id === id && n.kind === 'command' ? { ...n, inputs: newInputs } : n));
+    // удаляем рёбра, указывающие на удалённый вход
+    setEdges(p => p.filter(e => !(e.to === id && e.inputIndex >= newInputs)));
   };
 
   const addNumberNode = () => {
@@ -711,6 +879,9 @@ export default function FlowBuilder({
   const inputPos = (n: GraphNode, i: number) => {
     if (n.kind === 'actuator') {
       return { x: n.x, y: n.y + (i === 0 ? 25 : 55) };
+    }
+    if (n.kind === 'command') {
+      return { x: n.x, y: n.y + COMMAND_INPUT_TOP + i * COMMAND_INPUT_SPACING };
     }
     const total = n.kind === 'operation' ? n.operation.inputs : 1;
     const spacing = 60 / (total + 1);
@@ -806,6 +977,19 @@ export default function FlowBuilder({
     }
   };
 
+  const mapCategory = (category) => {
+    switch (category) {
+      case 'math':
+        return 'МАТЕМАТИКА'
+      case 'compare':
+        return 'СРАВНЕНИЕ'
+      case 'logic':
+        return 'ЛОГИКА'
+      case 'control':
+        return 'УПРАВЛЕНИЕ'
+    }
+  }
+
   return (
     <div style={{ display: 'flex', flexDirection: 'column', height: '100%', minHeight: 0 }}>
       <div className="flow-builder" style={{ flex: 1 }}>
@@ -886,6 +1070,18 @@ export default function FlowBuilder({
               </div>
             </div>
           </div>
+
+          <div className="palette-section">
+            <h3>⚡ Комманды</h3>
+            <div className="palette-list">
+              <div className="palette-item command-item" draggable
+                   onDragStart={(e) => onPaletteDragStart(e, 'command', {})}>
+                <div className="item-info">
+                  <div className="item-name">Комманда</div>
+                </div>
+              </div>
+            </div>
+          </div>
         </div>
 
         {/* ===== Canvas ===== */}
@@ -949,7 +1145,7 @@ export default function FlowBuilder({
               <div key={n.id} className="node const-node" style={{ left: n.x, top: n.y }}
                    onMouseDown={(e) => onNodeMouseDown(e, n)}>
                 <div className="node-header">
-                  <span className="badge">NUMBER</span>
+                  <span className="badge">ЧИСЛО</span>
                   <button className="del" onClick={() => deleteNode(n.id)}>×</button>
                 </div>
                 <div className="node-body">
@@ -965,7 +1161,7 @@ export default function FlowBuilder({
               <div key={n.id} className="node const-node" style={{ left: n.x, top: n.y }}
                    onMouseDown={(e) => onNodeMouseDown(e, n)}>
                 <div className="node-header">
-                  <span className="badge">TEXT</span>
+                  <span className="badge">ТЕКСТ</span>
                   <button className="del" onClick={() => deleteNode(n.id)}>×</button>
                 </div>
                 <div className="node-body">
@@ -977,11 +1173,76 @@ export default function FlowBuilder({
               </div>
             );
 
+            if (n.kind === 'command') {
+              const nodeHeight = 80 + n.inputs * COMMAND_INPUT_SPACING;
+              return (
+                  <div key={n.id} className="node command-node"
+                       style={{ left: n.x, top: n.y, height: nodeHeight, minWidth: 160 }}
+                       onMouseDown={(e) => onNodeMouseDown(e, n)}>
+                    <div className="node-header">
+                      <span className="badge">КОММАНДА</span>
+                      <button className="del" onClick={() => deleteNode(n.id)}>×</button>
+                    </div>
+                    <div className="node-title">Command</div>
+
+                    {/* Подписи входов */}
+                    <div style={{ position: 'absolute', top: COMMAND_INPUT_TOP - 10, left: 12, right: 12 }}>
+                      {Array.from({ length: n.inputs }, (_, i) => (
+                          <div key={i} style={{
+                            height: COMMAND_INPUT_SPACING,
+                            display: 'flex', alignItems: 'center',
+                            fontSize: 11,
+                            color: i === 0 ? '#f472b6' : '#8b93a7',
+                          }}>
+                            {i === 0 ? 'cmd' : `arg${i}`}
+                          </div>
+                      ))}
+                    </div>
+
+                    {/* Входные порты */}
+                    {Array.from({ length: n.inputs }, (_, i) => (
+                        <div key={i} className="port input"
+                             style={{ top: COMMAND_INPUT_TOP + i * COMMAND_INPUT_SPACING }}
+                             onMouseUp={(e) => finishConnect(e, n.id, i)} />
+                    ))}
+
+                    {/* Кнопки + / − */}
+                    <div style={{ position: 'absolute', bottom: 6, right: 6, display: 'flex', gap: 4 }}>
+                      <button
+                          onMouseDown={(e) => e.stopPropagation()}
+                          onClick={(e) => { e.stopPropagation(); removeCommandInput(n.id); }}
+                          disabled={n.inputs <= MIN_COMMAND_INPUTS}
+                          title="Убрать аргумент"
+                          style={{
+                            width: 22, height: 22, fontSize: 14, lineHeight: 1,
+                            background: n.inputs <= MIN_COMMAND_INPUTS ? '#2a2f3e' : '#4b5563',
+                            color: '#fff', border: 'none', borderRadius: 3,
+                            cursor: n.inputs <= MIN_COMMAND_INPUTS ? 'not-allowed' : 'pointer',
+                          }}>−</button>
+                      <button
+                          onMouseDown={(e) => e.stopPropagation()}
+                          onClick={(e) => { e.stopPropagation(); addCommandInput(n.id); }}
+                          disabled={n.inputs >= MAX_COMMAND_INPUTS}
+                          title="Добавить аргумент"
+                          style={{
+                            width: 22, height: 22, fontSize: 14, lineHeight: 1,
+                            background: n.inputs >= MAX_COMMAND_INPUTS ? '#2a2f3e' : '#4b5563',
+                            color: '#fff', border: 'none', borderRadius: 3,
+                            cursor: n.inputs >= MAX_COMMAND_INPUTS ? 'not-allowed' : 'pointer',
+                          }}>+</button>
+                    </div>
+
+                    {/* Выходной порт */}
+                    <div className="port output" onMouseDown={(e) => startConnect(e, n.id)} />
+                  </div>
+              );
+            }
+
             return (
               <div key={n.id} className={`node operation-node cat-${n.operation.category}`}
                    style={{ left: n.x, top: n.y }} onMouseDown={(e) => onNodeMouseDown(e, n)}>
                 <div className="node-header">
-                  <span className="badge">{n.operation.category.toUpperCase()}</span>
+                  <span className="badge">{mapCategory(n.operation.category)}</span>
                   <button className="del" onClick={() => deleteNode(n.id)}>×</button>
                 </div>
                 <div className="node-title">{n.operation.label}</div>
