@@ -16,7 +16,7 @@ public class WebSocketHandler extends TextWebSocketHandler {
 
     @Override
     public void afterConnectionEstablished(@NonNull WebSocketSession session) {
-        // ⚡ Берем username из атрибутов, которые заполнил Interceptor
+
         String username = (String) session.getAttributes().get("username");
         
         if (username == null || username.isBlank()) {

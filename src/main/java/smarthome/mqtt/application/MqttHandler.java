@@ -11,6 +11,8 @@ import smarthome.device.domain.Sensor;
 import smarthome.device.infrastructure.ActuatorRepository;
 import smarthome.device.infrastructure.SensorRepository;
 import smarthome.device.infrastructure.TimerRepository;
+import smarthome.house.domain.House;
+import smarthome.house.infrastructure.HouseRepository;
 import smarthome.scenario.application.ScenarioService;
 import smarthome.scenario.infrastructure.ScenarioRepository;
 import smarthome.shared.exception.EntityNotFoundException;
@@ -21,6 +23,8 @@ import smarthome.websocket.WebSocketHandler;
 
 import java.math.BigDecimal;
 import java.time.Instant;
+import java.time.LocalDateTime;
+import java.time.format.DateTimeFormatter;
 import java.util.Optional;
 
 @Component
@@ -37,6 +41,7 @@ public class MqttHandler {
     private final ScenarioService scenarioService;
 
     private final WebSocketHandler wsHandler;
+    private final HouseRepository houseRepository;
 
     public record Topic(String username, Long houseId, String deviceType, String name, String kind) {
         public static Topic fromString(String mqtt_topic) {
@@ -114,7 +119,17 @@ public class MqttHandler {
             } else if (topic.kind().equals("cmd")) {
                 String s = m.getPayload();
                 if (topic.name().startsWith("notifier-")) {
-                    wsHandler.notifyUser(topic.username(), "NOTIFICATION:" + s);
+                String houseName = houseRepository.findById(actuator.get().getHouseId())
+                        .map(House::getName)   
+                        .orElse("unknown");
+
+                String time = LocalDateTime.now()
+                        .format(DateTimeFormatter.ofPattern("yyyy-MM-dd HH:mm:ss"));
+
+                String notification = "NOTIFICATION: [" + time + "]\n"
+                        + "HOUSE: " + houseName + "\n"
+                        + s;
+                    wsHandler.notifyUser(topic.username(), notification);
                     return;
                 }
 

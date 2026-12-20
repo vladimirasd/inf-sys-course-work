@@ -5,6 +5,7 @@ import smarthome.house.domain.House;
 import smarthome.shared.util.BaseRepository;
 
 import java.util.List;
+import java.util.Optional;
 
 @Component
 public class HouseRepository extends BaseRepository<House, HouseJpaEntity, HouseMapper, HouseJpaRepository> {
@@ -19,4 +20,5 @@ public class HouseRepository extends BaseRepository<House, HouseJpaEntity, House
                 .map(mapper::toDomain)
                 .toList();
     }
+
 }

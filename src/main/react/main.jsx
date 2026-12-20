@@ -8,6 +8,8 @@ import DevicesList from './DevicesList';
 import SensorHistoryTab from './SensorHistoryTab';
 import NetworkGraphTab from './NetworkGraphTab';
 import ScenarioLogsTab from './ScenarioLogsTab';
+import TagsTab from './TagsTab';
+
 import { NotificationProvider, useNotifications } from './NotificationContext';
 
 import './App.css';
@@ -105,16 +107,17 @@ function Root() {
 
       {/* Верхняя панель с табами */}
       <div style={{ display: 'flex', gap: 8, padding: '10px 20px', background: '#161922', borderBottom: '1px solid #2a2f3e' }}>
-        <button className={`tab-btn ${view === 'flow' ? 'active' : ''}`} onClick={() => setView('flow')}>FlowBuilder</button>
-        <button className={`tab-btn ${view === 'devices' ? 'active' : ''}`} onClick={() => setView('devices')}>Add Device</button>
-        <button className={`tab-btn ${view === 'deviceslist' ? 'active' : ''}`} onClick={() => setView('deviceslist')}>All Devices</button>
-        <button className={`tab-btn ${view === 'houses' ? 'active' : ''}`} onClick={() => setView('houses')}>Houses</button>
-        <button className={`tab-btn ${view === 'history' ? 'active' : ''}`} onClick={() => setView('history')}>Sensor History</button>
-        <button className={`tab-btn ${view === 'network' ? 'active' : ''}`} onClick={() => setView('network')}> Network Graph</button>
-        <button className={`tab-btn ${view === 'logs' ? 'active' : ''}`} onClick={() => setView('logs')}>logs</button>
+        <button className={`tab-btn ${view === 'flow' ? 'active' : ''}`} onClick={() => setView('flow')}>Конструктор</button>
+        <button className={`tab-btn ${view === 'devices' ? 'active' : ''}`} onClick={() => setView('devices')}>Добавить устройство</button>
+        <button className={`tab-btn ${view === 'deviceslist' ? 'active' : ''}`} onClick={() => setView('deviceslist')}>Все устройства</button>
+        <button className={`tab-btn ${view === 'houses' ? 'active' : ''}`} onClick={() => setView('houses')}>Дома</button>
+        <button className={`tab-btn ${view === 'history' ? 'active' : ''}`} onClick={() => setView('history')}>Логи сенсоров</button>
+        <button className={`tab-btn ${view === 'network' ? 'active' : ''}`} onClick={() => setView('network')}> Граф сценариев</button>
+        <button className={`tab-btn ${view === 'logs' ? 'active' : ''}`} onClick={() => setView('logs')}>Логи</button>
+        <button className={`tab-btn ${view === 'tags' ? 'active' : ''}`} onClick={() => setView('tags')}>Теги</button>
         <div style={{ flex: 1 }} />
-        <button className="tab-btn" onClick={loadDevices}>↻ Reload</button>
-        <button className="tab-btn" onClick={handleLogout}>Logout</button>
+        <button className="tab-btn" onClick={loadDevices}>↻ Обновить</button>
+        <button className="tab-btn" onClick={handleLogout}>Выйти</button>
       </div>
 
       {/* Контент */}
@@ -142,6 +145,7 @@ function Root() {
         {view === 'history' && <SensorHistoryTab />}
         {view === 'network' && <NetworkGraphTab />}
         {view === 'logs' && <ScenarioLogsTab />}
+        {view === 'tags' && <TagsTab />}
         {view === 'flow' && (
           <FlowBuilder
             sensors={sensors}

@@ -64,20 +64,20 @@ export interface OperationDef {
 }
 
 export const OPERATIONS: OperationDef[] = [
-  { type: 'ADD',      label: 'Add (+)',            inputs: 2, outputs: 1, category: 'math' },
-  { type: 'SUBTRACT', label: 'Subtract (-)',       inputs: 2, outputs: 1, category: 'math' },
-  { type: 'MULTIPLY', label: 'Multiply (×)',       inputs: 2, outputs: 1, category: 'math' },
-  { type: 'DIVIDE',   label: 'Divide (÷)',         inputs: 2, outputs: 1, category: 'math' },
-  { type: 'GT',       label: 'Greater (>)',        inputs: 2, outputs: 1, category: 'compare' },
-  { type: 'LT',       label: 'Less (<)',           inputs: 2, outputs: 1, category: 'compare' },
-  { type: 'GTE',      label: 'Greater or eq (>=)', inputs: 2, outputs: 1, category: 'compare' },
-  { type: 'LTE',      label: 'Less or eq (<=)',    inputs: 2, outputs: 1, category: 'compare' },
-  { type: 'EQ',       label: 'Equals (=)',         inputs: 2, outputs: 1, category: 'compare' },
-  { type: 'NEQ',      label: 'Not equals (!=)',    inputs: 2, outputs: 1, category: 'compare' },
-  { type: 'AND',      label: 'AND',                inputs: 2, outputs: 1, category: 'logic' },
-  { type: 'OR',       label: 'OR',                 inputs: 2, outputs: 1, category: 'logic' },
-  { type: 'NOT',      label: 'NOT',                inputs: 1, outputs: 1, category: 'logic' },
-  { type: 'IF',       label: 'IF / Else',          inputs: 3, outputs: 1, category: 'control' },
+  { type: 'ADD',      label: '(+)',            inputs: 2, outputs: 1, category: 'math' },
+  { type: 'SUBTRACT', label: '(-)',       inputs: 2, outputs: 1, category: 'math' },
+  { type: 'MULTIPLY', label: '(×)',       inputs: 2, outputs: 1, category: 'math' },
+  { type: 'DIVIDE',   label: '(÷)',         inputs: 2, outputs: 1, category: 'math' },
+  { type: 'GT',       label: '(>)',        inputs: 2, outputs: 1, category: 'compare' },
+  { type: 'LT',       label: '(<)',           inputs: 2, outputs: 1, category: 'compare' },
+  { type: 'GTE',      label: '(>=)', inputs: 2, outputs: 1, category: 'compare' },
+  { type: 'LTE',      label: '(<=)',    inputs: 2, outputs: 1, category: 'compare' },
+  { type: 'EQ',       label: '(=)',         inputs: 2, outputs: 1, category: 'compare' },
+  { type: 'NEQ',      label: '(!=)',    inputs: 2, outputs: 1, category: 'compare' },
+  { type: 'AND',      label: 'И',                inputs: 2, outputs: 1, category: 'logic' },
+  { type: 'OR',       label: 'ИЛИ',                 inputs: 2, outputs: 1, category: 'logic' },
+  { type: 'NOT',      label: 'НЕТ',                inputs: 1, outputs: 1, category: 'logic' },
+  { type: 'IF',       label: 'ЕСЛИ',          inputs: 3, outputs: 1, category: 'control' },
 ];
 
 // ============================================================
@@ -827,7 +827,7 @@ export default function FlowBuilder({
           </div>
 
           <div className="palette-section">
-            <h3>📡 Sensors</h3>
+            <h3>📡 Сенсоры</h3>
             <div className="palette-list">
               {filteredSensors.map((s) => (
                 <div key={s.id} className="palette-item sensor-item" draggable
@@ -842,7 +842,7 @@ export default function FlowBuilder({
           </div>
 
           <div className="palette-section">
-            <h3>⚙️ Actuators</h3>
+            <h3>⚙️ Актуаторы</h3>
             <div className="palette-list">
               {filteredActuators.map((a) => (
                 <div key={a.id} className="palette-item actuator-item" draggable
@@ -857,7 +857,7 @@ export default function FlowBuilder({
           </div>
 
           <div className="palette-section">
-            <h3>🔢 Values</h3>
+            <h3>🔢 Значения</h3>
             <div className="palette-list">
               <div className="num-add">
                 <input type="number" step="any" value={newNumber}
@@ -874,14 +874,14 @@ export default function FlowBuilder({
               <div className="palette-item const-item" draggable
                    onDragStart={(e) => onPaletteDragStart(e, 'const', '0')}>
                 <div className="item-info">
-                  <div className="item-name">Number</div>
+                  <div className="item-name">Число</div>
                 </div>
               </div>
               <div className="palette-item" draggable
                    onDragStart={(e) => onPaletteDragStart(e, 'text', 'text')}
                    style={{ borderLeft: '3px solid #facc15' }}>
                 <div className="item-info">
-                  <div className="item-name">Text</div>
+                  <div className="item-name">Текст</div>
                 </div>
               </div>
             </div>
@@ -912,7 +912,7 @@ export default function FlowBuilder({
               <div key={n.id} className="node sensor-node" style={{ left: n.x, top: n.y }}
                    onMouseDown={(e) => onNodeMouseDown(e, n)}>
                 <div className="node-header">
-                  <span className="badge">SENSOR</span>
+                  <span className="badge">СЕНСОР</span>
                   <button className="del" onClick={() => deleteNode(n.id)}>×</button>
                 </div>
                 <div className="node-title">{n.sensor.name}</div>
@@ -926,7 +926,7 @@ export default function FlowBuilder({
                 <div key={n.id} className="node actuator-node" style={{ left: n.x, top: n.y, height: 80 }}
                      onMouseDown={(e) => onNodeMouseDown(e, n)}>
                   <div className="node-header">
-                    <span className="badge">ACTUATOR</span>
+                    <span className="badge">АКТУАТОР</span>
                     <button className="del" onClick={() => deleteNode(n.id)}>×</button>
                   </div>
                   <div className="node-title">{n.actuator.name}</div>
@@ -1004,7 +1004,7 @@ export default function FlowBuilder({
         {/* ===== Right palette ===== */}
         <div className="palette">
           <div className="palette-section">
-            <h3>🧠 Operations</h3>
+            <h3>🧠 Операции</h3>
             <div className="palette-list">
               {OPERATIONS.map((op) => (
                 <div key={op.type} className={`palette-item op-item cat-${op.category}`} draggable

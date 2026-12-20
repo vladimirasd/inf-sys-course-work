@@ -235,7 +235,7 @@ export default function NetworkGraphTab() {
                     borderRadius: 8, textAlign: 'center', fontSize: 12, color: '#fff', zIndex: 10,
                     display: 'flex', flexDirection: 'column', justifyContent: 'center'
                   }}>
-                    <div style={{ fontSize: 9, color: '#4ade80' }}>SENSOR</div>
+                    <div style={{ fontSize: 9, color: '#4ade80' }}>СЕНСОР</div>
                     <div style={{ whiteSpace: 'nowrap', overflow: 'hidden', textOverflow: 'ellipsis', padding: '0 4px' }}>{sensor.name}</div>
                   </div>
               ))}
@@ -249,7 +249,7 @@ export default function NetworkGraphTab() {
                     zIndex: 10, fontWeight: 'bold', display: 'flex', flexDirection: 'column',
                     justifyContent: 'center', opacity: sc.active ? 1 : 0.6, transition: 'all 0.2s'
                   }}>
-                    <div style={{ fontSize: 9, color: sc.active ? '#60a5fa' : '#6b7280', marginBottom: 2 }}>SCENARIO</div>
+                    <div style={{ fontSize: 9, color: sc.active ? '#60a5fa' : '#6b7280', marginBottom: 2 }}>СЦЕНАРИЙ</div>
                     <div style={{ whiteSpace: 'nowrap', overflow: 'hidden', textOverflow: 'ellipsis', padding: '0 4px', fontSize: 12 }}>
                       {sc.name ? sc.name : 'Без названия'}
                     </div>
@@ -281,7 +281,7 @@ export default function NetworkGraphTab() {
                     borderRadius: 8, textAlign: 'center', fontSize: 12, color: '#fff', zIndex: 10,
                     display: 'flex', flexDirection: 'column', justifyContent: 'center'
                   }}>
-                    <div style={{ fontSize: 9, color: '#f472b6' }}>ACTUATOR</div>
+                    <div style={{ fontSize: 9, color: '#f472b6' }}>АКТУАТОР</div>
                     <div style={{ whiteSpace: 'nowrap', overflow: 'hidden', textOverflow: 'ellipsis', padding: '0 4px' }}>{actuator.name}</div>
                   </div>
               ))}
