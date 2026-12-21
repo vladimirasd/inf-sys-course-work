@@ -1,5 +1,7 @@
 package smarthome.mqtt.application;
 
+import com.fasterxml.jackson.core.type.TypeReference;
+import com.fasterxml.jackson.databind.ObjectMapper;
 import lombok.RequiredArgsConstructor;
 import org.springframework.integration.annotation.ServiceActivator;
 import org.springframework.integration.mqtt.support.MqttHeaders;
@@ -13,6 +15,8 @@ import smarthome.device.domain.Sensor;
 import smarthome.device.infrastructure.ActuatorRepository;
 import smarthome.device.infrastructure.SensorRepository;
 import smarthome.device.infrastructure.TimerRepository;
+import smarthome.scenario.application.ActuatorCommand;
+import smarthome.scenario.application.ComputedActuatorCommand;
 import smarthome.house.domain.House;
 import smarthome.house.infrastructure.HouseRepository;
 import smarthome.mail.infrastructure.EmailService;
@@ -24,8 +28,11 @@ import smarthome.telemetry.infrastructure.SensorLogRepository;
 import smarthome.user.infrastructure.UserRepository;
 import smarthome.websocket.WebSocketHandler;
 
+import java.io.IOException;
 import java.math.BigDecimal;
 import java.time.Instant;
+import java.util.HashMap;
+import java.util.List;
 import java.time.LocalDateTime;
 import java.time.format.DateTimeFormatter;
 import java.util.Optional;
@@ -33,6 +40,8 @@ import java.util.Optional;
 @Component
 @RequiredArgsConstructor
 public class MqttHandler {
+    private final ObjectMapper mapper = new ObjectMapper();
+
     private final SensorRepository sensorRepository;
     private final ActuatorRepository actuatorRepository;
     private final TimerRepository timerRepository;
@@ -123,6 +132,8 @@ public class MqttHandler {
                 actuator.get().setOnline(s.equals("ONLINE"));
             } else if (topic.kind().equals("cmd")) {
                 String s = m.getPayload();
+                ComputedActuatorCommand args = mapper.readValue(s, ComputedActuatorCommand.class);
+
                 if (topic.name().startsWith("notifier-")) {
                     
                     Optional<House> house = houseRepository.findById(actuator.get().getHouseId());
@@ -206,7 +217,7 @@ public class MqttHandler {
 
                 var timer = timerRepository.findByResetActuatorId(actuator.get().getId());
 
-                if (timer.isPresent() && s.equals("reset")) {
+                if (timer.isPresent() && args.cmd().equals("reset")) {
                     timerRepository.resetTimer(timer.get().getId());
 
                     timer.get().getSensor().setValue(BigDecimal.ZERO);

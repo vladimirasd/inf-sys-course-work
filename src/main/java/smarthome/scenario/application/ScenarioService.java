@@ -24,6 +24,7 @@ import smarthome.tag.domain.Tag;
 @RequiredArgsConstructor
 public class ScenarioService {
     private final ScenarioComputer scenarioComputer;
+    private final ActuatorCommandComputer actuatorCommandComputer;
     private final ScenarioRepository scenarioRepository;
     private final ScenarioLogRepository scenarioLogRepository;
     private final DevicePublisher devicePublisher;
@@ -89,7 +90,7 @@ public class ScenarioService {
             .filter(s -> s != null && !s.isBlank())
             .collect(Collectors.joining(" AND "));
 
-        boolean result = scenarioComputer.compute(expression, variables);
+        boolean result = scenarioComputer.computeCondition(expression, variables);
 
         if (result) {
             logScenarioExecution(scenarioId, userId);
@@ -98,15 +99,10 @@ public class ScenarioService {
                 String command = action.getCompiledExpression();
                 if (command == null || command.isBlank()) continue;
 
-                Map<Integer, String> cmds = Arrays.stream(command.split(" "))
-                        .map(p -> p.split(":"))
-                        .collect(Collectors.toMap(
-                                p -> Integer.parseInt(p[0]),
-                                p -> p[1]
-                        ));
-
+                Map<Integer, ComputedActuatorCommand> cmds = actuatorCommandComputer.compute(command, variables);
                 for (ActionActuator ref : action.getActionActuators()) {
-                    devicePublisher.publishActuator(ref.getActuator().getId(), cmds.get(ref.getNum()));
+                    devicePublisher.publishActuator(ref.getActuator().getId(),
+                            actuatorCommandComputer.toJson(cmds.get(ref.getNum())));
                 }
             }
         }
