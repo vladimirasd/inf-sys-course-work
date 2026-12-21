@@ -6,6 +6,8 @@ import org.springframework.integration.mqtt.support.MqttHeaders;
 import org.springframework.messaging.Message;
 import org.springframework.stereotype.Component;
 import org.springframework.transaction.annotation.Transactional;
+import org.springframework.web.util.HtmlUtils;
+
 import smarthome.device.domain.Actuator;
 import smarthome.device.domain.Sensor;
 import smarthome.device.infrastructure.ActuatorRepository;
@@ -13,6 +15,7 @@ import smarthome.device.infrastructure.SensorRepository;
 import smarthome.device.infrastructure.TimerRepository;
 import smarthome.house.domain.House;
 import smarthome.house.infrastructure.HouseRepository;
+import smarthome.mail.infrastructure.EmailService;
 import smarthome.scenario.application.ScenarioService;
 import smarthome.scenario.infrastructure.ScenarioRepository;
 import smarthome.shared.exception.EntityNotFoundException;
@@ -42,6 +45,8 @@ public class MqttHandler {
 
     private final WebSocketHandler wsHandler;
     private final HouseRepository houseRepository;
+
+    private final EmailService emailService;
 
     public record Topic(String username, Long houseId, String deviceType, String name, String kind) {
         public static Topic fromString(String mqtt_topic) {
@@ -119,17 +124,83 @@ public class MqttHandler {
             } else if (topic.kind().equals("cmd")) {
                 String s = m.getPayload();
                 if (topic.name().startsWith("notifier-")) {
-                String houseName = houseRepository.findById(actuator.get().getHouseId())
-                        .map(House::getName)   
-                        .orElse("unknown");
+                    
+                    Optional<House> house = houseRepository.findById(actuator.get().getHouseId());
 
-                String time = LocalDateTime.now()
-                        .format(DateTimeFormatter.ofPattern("yyyy-MM-dd HH:mm:ss"));
+                    String houseName = house
+                            .map(House::getName)   
+                            .orElse("unknown");
 
-                String notification = "NOTIFICATION: [" + time + "]\n"
-                        + "HOUSE: " + houseName + "\n"
-                        + s;
+                    String time = LocalDateTime.now()
+                            .format(DateTimeFormatter.ofPattern("yyyy-MM-dd HH:mm:ss"));
+
+                    String notification = "NOTIFICATION: [" + time + "]\n"
+                            + "HOUSE: " + houseName + "\n"
+                            + s;
+
                     wsHandler.notifyUser(topic.username(), notification);
+
+
+                    String safeHouseName = HtmlUtils.htmlEscape(houseName);
+                    String safeMessage   = HtmlUtils.htmlEscape(s);
+
+                    String html = """
+                            <!DOCTYPE html>
+                            <html lang="ru">
+                            <head>
+                                <meta charset="UTF-8">
+                                <title>Уведомление</title>
+                            </head>
+                            <body style="margin:0; padding:0; background-color:#f4f5f7; font-family:Arial,Helvetica,sans-serif;">
+                                <table role="presentation" width="100%%" cellpadding="0" cellspacing="0"
+                                    style="background-color:#f4f5f7; padding:24px 0;">
+                                    <tr>
+                                        <td align="center">
+                                            <table role="presentation" width="560" cellpadding="0" cellspacing="0"
+                                                style="background-color:#ffffff; border-radius:8px; overflow:hidden;
+                                                        box-shadow:0 1px 3px rgba(0,0,0,0.08);">
+                                                <!-- Заголовок -->
+                                                <tr>
+                                                    <td style="background-color:#2d6cdf; padding:20px 24px;">
+                                                        <h1 style="margin:0; font-size:18px; font-weight:600; color:#ffffff;">
+                                                            Уведомление
+                                                        </h1>
+                                                    </td>
+                                                </tr>
+                                                <!-- Метаданные -->
+                                                <tr>
+                                                    <td style="padding:20px 24px 8px 24px;">
+                                                        <p style="margin:0 0 6px 0; font-size:14px; color:#555555;">
+                                                            <strong style="color:#222222;">Дом:</strong> %s
+                                                        </p>
+                                                        <p style="margin:0; font-size:14px; color:#555555;">
+                                                            <strong style="color:#222222;">Время:</strong> %s
+                                                        </p>
+                                                    </td>
+                                                </tr>
+                                                <!-- Сообщение -->
+                                                <tr>
+                                                    <td style="padding:12px 24px 24px 24px;">
+                                                        <div style="padding:16px; background-color:#f8f9fb;
+                                                                    border-left:4px solid #2d6cdf; border-radius:4px;
+                                                                    font-size:14px; color:#222222; line-height:1.5;
+                                                                    white-space:pre-wrap;">%s</div>
+                                                    </td>
+                                                </tr>
+                                            </table>
+                                            <p style="margin:16px 0 0 0; font-size:12px; color:#999999;">
+                                                Это автоматическое уведомление. Отвечать на него не нужно.
+                                            </p>
+                                        </td>
+                                    </tr>
+                                </table>
+                            </body>
+                            </html>
+                            """.formatted(safeHouseName, time, safeMessage);
+
+                    emailService.sendTestEmail(userRepository.findById(house.get().getUserId()).get().getEmail(),houseName, html );
+
+
                     return;
                 }
 

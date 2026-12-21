@@ -1,5 +1,18 @@
 spring:
 
+  mail:
+    host: smtp.ethereal.email
+    port: 587
+    username: kara.hand75@ethereal.email
+    password: 1FzY2f62bNgeNmk5T5
+    properties:
+      mail:
+        smtp:
+          auth: true
+          starttls:
+            enable: true
+            required: true
+
   jackson:
     deserialization:
       fail-on-null-for-primitives: false

@@ -66,6 +66,9 @@ dependencies {
 
     //Парсер сценариев 
     implementation 'com.ezylang:EvalEx:3.7.0'
+
+    //mail
+    implementation 'org.springframework.boot:spring-boot-starter-mail'
     
 }
 
