@@ -85,7 +85,6 @@ public class PairingService {
                     : acceptActuator(p, username, houseId);
             p.future().complete(PairingResult.accepted(jwtService.getUsernameFromToken(jwt), jwt));
         } catch (Exception e) {
-            System.out.println(e.getMessage());
             p.future().completeExceptionally(e);
         }
     }

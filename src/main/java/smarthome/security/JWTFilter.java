@@ -72,7 +72,7 @@ public class JWTFilter extends OncePerRequestFilter {
             SecurityContextHolder.getContext().setAuthentication(authToken);
 
         } catch (JwtException | IllegalArgumentException e) {
-            System.out.println("Invalid JWT: " + e.getMessage());
+            System.err.println("Invalid JWT: " + e.getMessage());
         }
 
         filterChain.doFilter(request, response);

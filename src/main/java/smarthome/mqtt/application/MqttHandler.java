@@ -73,7 +73,6 @@ public class MqttHandler {
     public void onSensor(Message<String> m) {
         Topic topic = Topic.fromString((String) m.getHeaders().get(MqttHeaders.RECEIVED_TOPIC));
         try {
-            System.out.println("PAYLOAD: " + m.getPayload());
             Optional<Sensor> sensor = sensorRepository.findByMqttTopicAndHouseId(topic.name(), topic.houseId());
             if (sensor.isEmpty()) {
                 throw new EntityNotFoundException("Сенсор не найден");
@@ -83,8 +82,6 @@ public class MqttHandler {
                 BigDecimal d = new BigDecimal(m.getPayload());
                 sensor.get().setValue(d);
                 sensorRepository.save(sensor.get());
-
-                System.out.println("DATA: " + m.getPayload() + " -> " + d);
 
                 if (sensor.get().getStoresLog()) {
                     sensorLogRepository.save(new SensorLog(null, sensor.get(), Instant.now().toEpochMilli(), d));
@@ -102,18 +99,17 @@ public class MqttHandler {
                                 sensor.get().getId(), user.get().getId())) {
                             scenarioService.executeScenario(scenario.getId(), user.get().getId());
                         }
-                    } catch (Exception e) {
-                        System.out.println(e.getMessage());
+                    } catch (Exception ignored) {
+
                     }
                 }
             } else if (topic.kind().equals("status")) {
                 String s = m.getPayload();
-                System.out.println("STATUS: " + m.getPayload() + " -> " + s);
                 sensor.get().setOnline(s.equals("ONLINE"));
                 sensorRepository.save(sensor.get());
             }
-        } catch (Exception e) {
-            System.out.println(e.getMessage());
+        } catch (Exception ignored) {
+
         }
     }
 
@@ -224,8 +220,8 @@ public class MqttHandler {
                     sensorRepository.save(timer.get().getSensor());
                 }
             }
-        } catch (Exception e) {
-            System.out.println(e.getMessage());
+        } catch (Exception ignored) {
+
         }
     }
 }

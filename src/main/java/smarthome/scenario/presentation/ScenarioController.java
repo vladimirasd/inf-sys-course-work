@@ -50,7 +50,6 @@ public class ScenarioController {
 
     @PostMapping ("/api/scenarios/update")
     public void updateScenario(@RequestBody Scenario scenario, @AuthenticationPrincipal User user){
-        System.out.println(scenario);
         scenarioService.updateScenario(scenario, user.getId());
     }
 
@@ -58,7 +57,6 @@ public class ScenarioController {
     @DeleteMapping("/api/scenarios/{scenarioId}")
     public void delete(@PathVariable Long scenarioId, @AuthenticationPrincipal User user) {
 
-        System.out.println("FORCE SCENARIO: " + scenarioId + " USER: " + user.getId());
         scenarioService.deleteScenario(scenarioId, user.getId());
     }
 
@@ -89,8 +87,6 @@ public class ScenarioController {
 
     @PostMapping ("/api/scenarios/force")
     public void forceScenario(@RequestBody Long scenarioId, @AuthenticationPrincipal User user){
-
-        System.out.println("FORCE SCENARIO: " + scenarioId + " USER: " + user.getId());
 
         scenarioService.forceScenario(scenarioId, user.getId());
     }

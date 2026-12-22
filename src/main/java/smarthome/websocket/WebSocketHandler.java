@@ -25,7 +25,6 @@ public class WebSocketHandler extends TextWebSocketHandler {
         }
 
         sessions.put(username, session);
-        System.out.println("WebSocket connected for user: " + username);
     }
 
     @Override
@@ -33,7 +32,6 @@ public class WebSocketHandler extends TextWebSocketHandler {
         String username = (String) session.getAttributes().get("username");
         if (username != null) {
             sessions.remove(username);
-            System.out.println("WebSocket disconnected for user: " + username);
         }
     }
 
@@ -46,7 +44,6 @@ public class WebSocketHandler extends TextWebSocketHandler {
 
         try {
             session.sendMessage(new TextMessage(message));
-            System.out.println("NOTIFIED USER: " + username + " MSG: " + message);
         } catch (Exception e) {
             System.err.println("Failed to send to " + username + ": " + e.getMessage());
         }
