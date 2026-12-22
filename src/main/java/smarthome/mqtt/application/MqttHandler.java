@@ -147,13 +147,13 @@ public class MqttHandler {
 
                     String notification = "NOTIFICATION: [" + time + "]\n"
                             + "HOUSE: " + houseName + "\n"
-                            + s;
+                            + args.cmd();
 
                     wsHandler.notifyUser(topic.username(), notification);
 
 
                     String safeHouseName = HtmlUtils.htmlEscape(houseName);
-                    String safeMessage   = HtmlUtils.htmlEscape(s);
+                    String safeMessage   = HtmlUtils.htmlEscape(args.cmd());
 
                     String html = """
                             <!DOCTYPE html>
