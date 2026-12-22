@@ -53,7 +53,9 @@ public class ScenarioService {
     @Transactional
     public boolean canTriggerScenario(Long scenarioId, Long sensorId, Long userId) {
         Optional<Scenario> scenarioOpt = scenarioRepository.findById(scenarioId);
-        checkScenario(scenarioOpt, userId);
+        if (scenarioOpt.isEmpty() || !scenarioOpt.get().getUserId().equals(userId)) {
+            return false;
+        }
         Scenario scenario = scenarioOpt.get();
 
         return scenario.getActive() && scenario.getConditions().stream()
@@ -148,7 +150,7 @@ public class ScenarioService {
         }
 
         if (!scenario.get().getUserId().equals(userId)) {
-            throw new RuntimeException("Пользователь " + userId + " не может изменить сценарий пользователя "
+            throw new RuntimeException("Пользователь " + userId + " не может использовать сценарий пользователя "
                     + scenario.get().getUserId());
         }
 

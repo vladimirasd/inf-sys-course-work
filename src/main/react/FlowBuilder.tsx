@@ -273,7 +273,7 @@ export function graphToScenario(
     actionParts.push(`"${num}":${payloadVal || '0'}`);
   });
 
-  const compiledAction = '{' + actionParts.join(' ') + '}';
+  const compiledAction = '{' + actionParts.join(',') + '}';
 
   console.log(opts);
   return {

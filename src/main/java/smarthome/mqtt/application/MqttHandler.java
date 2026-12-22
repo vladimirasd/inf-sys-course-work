@@ -209,7 +209,7 @@ public class MqttHandler {
                             </html>
                             """.formatted(safeHouseName, time, safeMessage);
 
-                    emailService.sendTestEmail(userRepository.findById(house.get().getUserId()).get().getEmail(),houseName, html );
+                    emailService.sendTestEmail(userRepository.findById(house.get().getUserId()).get().getEmail(), houseName, html);
 
 
                     return;
