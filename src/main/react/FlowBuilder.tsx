@@ -834,13 +834,19 @@ export default function FlowBuilder({
   };
 
   const addNumberNode = () => {
-    const rect = canvasRef.current!.getBoundingClientRect();
-    addNode('const', newNumber, rect.width / 2 - 80, rect.height / 2 - 30);
+    const canvas = canvasRef.current!;
+    const rect = canvas.getBoundingClientRect();
+    addNode('const', newNumber,
+      rect.width / 2 - 80 + canvas.scrollLeft,
+      rect.height / 2 - 30 + canvas.scrollTop);
   };
 
   const addTextNode = () => {
-    const rect = canvasRef.current!.getBoundingClientRect();
-    addNode('text', newText || 'text', rect.width / 2 - 80, rect.height / 2 + 30);
+    const canvas = canvasRef.current!;
+    const rect = canvas.getBoundingClientRect();
+    addNode('text', newText || 'text',
+      rect.width / 2 - 80 + canvas.scrollLeft,
+      rect.height / 2 + 30 + canvas.scrollTop);
   };
 
   const onPaletteDragStart = (e: React.DragEvent, type: string, payload: any) => {
@@ -851,21 +857,31 @@ export default function FlowBuilder({
     const raw = e.dataTransfer.getData('application/json');
     if (!raw) return;
     const data = JSON.parse(raw);
-    const rect = canvasRef.current!.getBoundingClientRect();
-    addNode(data.type, data.payload, e.clientX - rect.left - 80, e.clientY - rect.top - 30);
+    const canvas = canvasRef.current!;
+    const rect = canvas.getBoundingClientRect();
+    addNode(
+      data.type,
+      data.payload,
+      e.clientX - rect.left + canvas.scrollLeft - 80,
+      e.clientY - rect.top + canvas.scrollTop - 30
+    );
   };
   const onCanvasDragOver = (e: React.DragEvent) => e.preventDefault();
 
   const onNodeMouseDown = (e: React.MouseEvent, node: GraphNode) => {
     e.stopPropagation();
-    const rect = canvasRef.current!.getBoundingClientRect();
-    setDragging({ id: node.id, offsetX: e.clientX - rect.left - node.x, offsetY: e.clientY - rect.top - node.y });
+    const canvas = canvasRef.current!;
+    const rect = canvas.getBoundingClientRect();
+    const x = e.clientX - rect.left + canvas.scrollLeft;
+    const y = e.clientY - rect.top + canvas.scrollTop;
+    setDragging({ id: node.id, offsetX: x - node.x, offsetY: y - node.y });
   };
 
   const onCanvasMouseMove = (e: React.MouseEvent) => {
-    const rect = canvasRef.current!.getBoundingClientRect();
-    const mx = e.clientX - rect.left;
-    const my = e.clientY - rect.top;
+    const canvas = canvasRef.current!;
+    const rect = canvas.getBoundingClientRect();
+    const mx = e.clientX - rect.left + canvas.scrollLeft;
+    const my = e.clientY - rect.top + canvas.scrollTop;
     if (dragging) {
       setNodes((p) => p.map((n) => n.id === dragging.id
         ? { ...n, x: Math.max(0, mx - dragging.offsetX), y: Math.max(0, my - dragging.offsetY) } : n));
@@ -890,8 +906,13 @@ export default function FlowBuilder({
 
   const startConnect = (e: React.MouseEvent, id: string) => {
     e.stopPropagation();
-    const rect = canvasRef.current!.getBoundingClientRect();
-    setConnecting({ from: id, mouseX: e.clientX - rect.left, mouseY: e.clientY - rect.top });
+    const canvas = canvasRef.current!;
+    const rect = canvas.getBoundingClientRect();
+    setConnecting({
+      from: id,
+      mouseX: e.clientX - rect.left + canvas.scrollLeft,
+      mouseY: e.clientY - rect.top + canvas.scrollTop,
+    });
   };
   const finishConnect = (e: React.MouseEvent, id: string, idx: number) => {
     e.stopPropagation();
@@ -930,6 +951,20 @@ export default function FlowBuilder({
     [nodes, edges, scenarioMeta, scenarioTags, name]
   );
   console.log(scenario);
+
+  // Размер внутреннего полотна, чтобы скролл мог доехать до любой ноды
+  const canvasSize = useMemo(() => {
+    const padding = 200;
+    let maxX = 1200;
+    let maxY = 800;
+    for (const n of nodes) {
+      const w = n.kind === 'command' ? 200 : 180;
+      const h = n.kind === 'command' ? 80 + n.inputs * COMMAND_INPUT_SPACING : 120;
+      if (n.x + w + padding > maxX) maxX = n.x + w + padding;
+      if (n.y + h + padding > maxY) maxY = n.y + h + padding;
+    }
+    return { width: maxX, height: maxY };
+  }, [nodes]);
 
   useEffect(() => {
     onScenarioChange?.(scenario);
@@ -1089,177 +1124,179 @@ export default function FlowBuilder({
              onDragOver={onCanvasDragOver} onDrop={onCanvasDrop}
              onMouseMove={onCanvasMouseMove} onMouseUp={onCanvasMouseUp}
              onMouseLeave={onCanvasMouseUp}>
-          <svg className="edges">
-            {edges.map((e) => (
-              <path key={e.id} d={edgePath(e.from, e.to, e.inputIndex)}
-                    className="edge-path" onClick={() => deleteEdge(e.id)} />
-            ))}
-            {connecting && (() => {
-              const f = getNode(connecting.from);
-              if (!f) return null;
-              const p1 = outputPos(f);
-              const dx = Math.abs(connecting.mouseX - p1.x) / 2;
-              return <path d={`M ${p1.x} ${p1.y} C ${p1.x + dx} ${p1.y}, ${connecting.mouseX - dx} ${connecting.mouseY}, ${connecting.mouseX} ${connecting.mouseY}`} className="edge-path preview" />;
-            })()}
-          </svg>
+          <div className="canvas-inner" style={{ width: canvasSize.width, height: canvasSize.height }}>
+            <svg className="edges">
+              {edges.map((e) => (
+                <path key={e.id} d={edgePath(e.from, e.to, e.inputIndex)}
+                      className="edge-path" onClick={() => deleteEdge(e.id)} />
+              ))}
+              {connecting && (() => {
+                const f = getNode(connecting.from);
+                if (!f) return null;
+                const p1 = outputPos(f);
+                const dx = Math.abs(connecting.mouseX - p1.x) / 2;
+                return <path d={`M ${p1.x} ${p1.y} C ${p1.x + dx} ${p1.y}, ${connecting.mouseX - dx} ${connecting.mouseY}, ${connecting.mouseX} ${connecting.mouseY}`} className="edge-path preview" />;
+              })()}
+            </svg>
 
-          {nodes.map((n) => {
-            if (n.kind === 'sensor') return (
-              <div key={n.id} className="node sensor-node" style={{ left: n.x, top: n.y }}
-                   onMouseDown={(e) => onNodeMouseDown(e, n)}>
-                <div className="node-header">
-                  <span className="badge">СЕНСОР</span>
-                  <button className="del" onClick={() => deleteNode(n.id)}>×</button>
-                </div>
-                <div className="node-title">{n.sensor.name}</div>
-                <div className="node-body"><span>value = {n.sensor.value ?? 'null'}</span></div>
-                <div className="port output" onMouseDown={(e) => startConnect(e, n.id)} />
-              </div>
-            );
-
-            if (n.kind === 'actuator') {
-              return (
-                <div key={n.id} className="node actuator-node" style={{ left: n.x, top: n.y, height: 80 }}
+            {nodes.map((n) => {
+              if (n.kind === 'sensor') return (
+                <div key={n.id} className="node sensor-node" style={{ left: n.x, top: n.y }}
                      onMouseDown={(e) => onNodeMouseDown(e, n)}>
                   <div className="node-header">
-                    <span className="badge">АКТУАТОР</span>
+                    <span className="badge">СЕНСОР</span>
                     <button className="del" onClick={() => deleteNode(n.id)}>×</button>
                   </div>
-                  <div className="node-title">{n.actuator.name}</div>
-                  
-                  {/* Текст подсказки, что сюда нужно подать значение */}
-                  <div className="node-body" style={{ fontSize: 10, color: '#8b93a7', marginTop: 4 }}>
-                    value input (in1)
-                  </div>
-                  
-                  {/* Два входа: 0 для условия, 1 для значения */}
-                  <div className="port input" style={{ top: 25 }} 
-                       onMouseUp={(e) => finishConnect(e, n.id, 0)} title="Условие" />
-                  <div className="port input" style={{ top: 55 }} 
-                       onMouseUp={(e) => finishConnect(e, n.id, 1)} title="Значение" />
+                  <div className="node-title">{n.sensor.name}</div>
+                  <div className="node-body"><span>value = {n.sensor.value ?? 'null'}</span></div>
+                  <div className="port output" onMouseDown={(e) => startConnect(e, n.id)} />
                 </div>
               );
-            }
 
-            if (n.kind === 'const') return (
-              <div key={n.id} className="node const-node" style={{ left: n.x, top: n.y }}
-                   onMouseDown={(e) => onNodeMouseDown(e, n)}>
-                <div className="node-header">
-                  <span className="badge">ЧИСЛО</span>
-                  <button className="del" onClick={() => deleteNode(n.id)}>×</button>
-                </div>
-                <div className="node-body">
-                  <input type="number" step="any" className="const-input" value={n.raw}
-                         onChange={(e) => updateConstValue(n.id, e.target.value)}
-                         onMouseDown={(e) => e.stopPropagation()} />
-                </div>
-                <div className="port output" onMouseDown={(e) => startConnect(e, n.id)} />
-              </div>
-            );
-
-            if (n.kind === 'text') return (
-              <div key={n.id} className="node const-node" style={{ left: n.x, top: n.y }}
-                   onMouseDown={(e) => onNodeMouseDown(e, n)}>
-                <div className="node-header">
-                  <span className="badge">ТЕКСТ</span>
-                  <button className="del" onClick={() => deleteNode(n.id)}>×</button>
-                </div>
-                <div className="node-body">
-                  <input type="text" className="const-input" value={n.value}
-                         onChange={(e) => updateTextValue(n.id, e.target.value)}
-                         onMouseDown={(e) => e.stopPropagation()} />
-                </div>
-                <div className="port output" onMouseDown={(e) => startConnect(e, n.id)} />
-              </div>
-            );
-
-            if (n.kind === 'command') {
-              const nodeHeight = 80 + n.inputs * COMMAND_INPUT_SPACING;
-              return (
-                  <div key={n.id} className="node command-node"
-                       style={{ left: n.x, top: n.y, height: nodeHeight, minWidth: 160 }}
+              if (n.kind === 'actuator') {
+                return (
+                  <div key={n.id} className="node actuator-node" style={{ left: n.x, top: n.y, height: 80 }}
                        onMouseDown={(e) => onNodeMouseDown(e, n)}>
                     <div className="node-header">
-                      <span className="badge">КОММАНДА</span>
+                      <span className="badge">АКТУАТОР</span>
                       <button className="del" onClick={() => deleteNode(n.id)}>×</button>
                     </div>
-                    <div className="node-title">Command</div>
-
-                    {/* Подписи входов */}
-                    <div style={{ position: 'absolute', top: COMMAND_INPUT_TOP - 10, left: 12, right: 12 }}>
-                      {Array.from({ length: n.inputs }, (_, i) => (
-                          <div key={i} style={{
-                            height: COMMAND_INPUT_SPACING,
-                            display: 'flex', alignItems: 'center',
-                            fontSize: 11,
-                            color: i === 0 ? '#f472b6' : '#8b93a7',
-                          }}>
-                            {i === 0 ? 'cmd' : `arg${i}`}
-                          </div>
-                      ))}
+                    <div className="node-title">{n.actuator.name}</div>
+                    
+                    {/* Текст подсказки, что сюда нужно подать значение */}
+                    <div className="node-body" style={{ fontSize: 10, color: '#8b93a7', marginTop: 4 }}>
+                      value input (in1)
                     </div>
-
-                    {/* Входные порты */}
-                    {Array.from({ length: n.inputs }, (_, i) => (
-                        <div key={i} className="port input"
-                             style={{ top: COMMAND_INPUT_TOP + i * COMMAND_INPUT_SPACING }}
-                             onMouseUp={(e) => finishConnect(e, n.id, i)} />
-                    ))}
-
-                    {/* Кнопки + / − */}
-                    <div style={{ position: 'absolute', bottom: 6, right: 6, display: 'flex', gap: 4 }}>
-                      <button
-                          onMouseDown={(e) => e.stopPropagation()}
-                          onClick={(e) => { e.stopPropagation(); removeCommandInput(n.id); }}
-                          disabled={n.inputs <= MIN_COMMAND_INPUTS}
-                          title="Убрать аргумент"
-                          style={{
-                            width: 22, height: 22, fontSize: 14, lineHeight: 1,
-                            background: n.inputs <= MIN_COMMAND_INPUTS ? '#2a2f3e' : '#4b5563',
-                            color: '#fff', border: 'none', borderRadius: 3,
-                            cursor: n.inputs <= MIN_COMMAND_INPUTS ? 'not-allowed' : 'pointer',
-                          }}>−</button>
-                      <button
-                          onMouseDown={(e) => e.stopPropagation()}
-                          onClick={(e) => { e.stopPropagation(); addCommandInput(n.id); }}
-                          disabled={n.inputs >= MAX_COMMAND_INPUTS}
-                          title="Добавить аргумент"
-                          style={{
-                            width: 22, height: 22, fontSize: 14, lineHeight: 1,
-                            background: n.inputs >= MAX_COMMAND_INPUTS ? '#2a2f3e' : '#4b5563',
-                            color: '#fff', border: 'none', borderRadius: 3,
-                            cursor: n.inputs >= MAX_COMMAND_INPUTS ? 'not-allowed' : 'pointer',
-                          }}>+</button>
-                    </div>
-
-                    {/* Выходной порт */}
-                    <div className="port output" onMouseDown={(e) => startConnect(e, n.id)} />
+                    
+                    {/* Два входа: 0 для условия, 1 для значения */}
+                    <div className="port input" style={{ top: 25 }} 
+                         onMouseUp={(e) => finishConnect(e, n.id, 0)} title="Условие" />
+                    <div className="port input" style={{ top: 55 }} 
+                         onMouseUp={(e) => finishConnect(e, n.id, 1)} title="Значение" />
                   </div>
-              );
-            }
+                );
+              }
 
-            return (
-              <div key={n.id} className={`node operation-node cat-${n.operation.category}`}
-                   style={{ left: n.x, top: n.y }} onMouseDown={(e) => onNodeMouseDown(e, n)}>
-                <div className="node-header">
-                  <span className="badge">{mapCategory(n.operation.category)}</span>
-                  <button className="del" onClick={() => deleteNode(n.id)}>×</button>
+              if (n.kind === 'const') return (
+                <div key={n.id} className="node const-node" style={{ left: n.x, top: n.y }}
+                     onMouseDown={(e) => onNodeMouseDown(e, n)}>
+                  <div className="node-header">
+                    <span className="badge">ЧИСЛО</span>
+                    <button className="del" onClick={() => deleteNode(n.id)}>×</button>
+                  </div>
+                  <div className="node-body">
+                    <input type="number" step="any" className="const-input" value={n.raw}
+                           onChange={(e) => updateConstValue(n.id, e.target.value)}
+                           onMouseDown={(e) => e.stopPropagation()} />
+                  </div>
+                  <div className="port output" onMouseDown={(e) => startConnect(e, n.id)} />
                 </div>
-                <div className="node-title">{n.operation.label}</div>
-                <div className="node-body">
+              );
+
+              if (n.kind === 'text') return (
+                <div key={n.id} className="node const-node" style={{ left: n.x, top: n.y }}
+                     onMouseDown={(e) => onNodeMouseDown(e, n)}>
+                  <div className="node-header">
+                    <span className="badge">ТЕКСТ</span>
+                    <button className="del" onClick={() => deleteNode(n.id)}>×</button>
+                  </div>
+                  <div className="node-body">
+                    <input type="text" className="const-input" value={n.value}
+                           onChange={(e) => updateTextValue(n.id, e.target.value)}
+                           onMouseDown={(e) => e.stopPropagation()} />
+                  </div>
+                  <div className="port output" onMouseDown={(e) => startConnect(e, n.id)} />
+                </div>
+              );
+
+              if (n.kind === 'command') {
+                const nodeHeight = 80 + n.inputs * COMMAND_INPUT_SPACING;
+                return (
+                    <div key={n.id} className="node command-node"
+                         style={{ left: n.x, top: n.y, height: nodeHeight, minWidth: 160 }}
+                         onMouseDown={(e) => onNodeMouseDown(e, n)}>
+                      <div className="node-header">
+                        <span className="badge">КОММАНДА</span>
+                        <button className="del" onClick={() => deleteNode(n.id)}>×</button>
+                      </div>
+                      <div className="node-title">Command</div>
+
+                      {/* Подписи входов */}
+                      <div style={{ position: 'absolute', top: COMMAND_INPUT_TOP - 10, left: 12, right: 12 }}>
+                        {Array.from({ length: n.inputs }, (_, i) => (
+                            <div key={i} style={{
+                              height: COMMAND_INPUT_SPACING,
+                              display: 'flex', alignItems: 'center',
+                              fontSize: 11,
+                              color: i === 0 ? '#f472b6' : '#8b93a7',
+                            }}>
+                              {i === 0 ? 'cmd' : `arg${i}`}
+                            </div>
+                        ))}
+                      </div>
+
+                      {/* Входные порты */}
+                      {Array.from({ length: n.inputs }, (_, i) => (
+                          <div key={i} className="port input"
+                               style={{ top: COMMAND_INPUT_TOP + i * COMMAND_INPUT_SPACING }}
+                               onMouseUp={(e) => finishConnect(e, n.id, i)} />
+                      ))}
+
+                      {/* Кнопки + / − */}
+                      <div style={{ position: 'absolute', bottom: 6, right: 6, display: 'flex', gap: 4 }}>
+                        <button
+                            onMouseDown={(e) => e.stopPropagation()}
+                            onClick={(e) => { e.stopPropagation(); removeCommandInput(n.id); }}
+                            disabled={n.inputs <= MIN_COMMAND_INPUTS}
+                            title="Убрать аргумент"
+                            style={{
+                              width: 22, height: 22, fontSize: 14, lineHeight: 1,
+                              background: n.inputs <= MIN_COMMAND_INPUTS ? '#2a2f3e' : '#4b5563',
+                              color: '#fff', border: 'none', borderRadius: 3,
+                              cursor: n.inputs <= MIN_COMMAND_INPUTS ? 'not-allowed' : 'pointer',
+                            }}>−</button>
+                        <button
+                            onMouseDown={(e) => e.stopPropagation()}
+                            onClick={(e) => { e.stopPropagation(); addCommandInput(n.id); }}
+                            disabled={n.inputs >= MAX_COMMAND_INPUTS}
+                            title="Добавить аргумент"
+                            style={{
+                              width: 22, height: 22, fontSize: 14, lineHeight: 1,
+                              background: n.inputs >= MAX_COMMAND_INPUTS ? '#2a2f3e' : '#4b5563',
+                              color: '#fff', border: 'none', borderRadius: 3,
+                              cursor: n.inputs >= MAX_COMMAND_INPUTS ? 'not-allowed' : 'pointer',
+                            }}>+</button>
+                      </div>
+
+                      {/* Выходной порт */}
+                      <div className="port output" onMouseDown={(e) => startConnect(e, n.id)} />
+                    </div>
+                );
+              }
+
+              return (
+                <div key={n.id} className={`node operation-node cat-${n.operation.category}`}
+                     style={{ left: n.x, top: n.y }} onMouseDown={(e) => onNodeMouseDown(e, n)}>
+                  <div className="node-header">
+                    <span className="badge">{mapCategory(n.operation.category)}</span>
+                    <button className="del" onClick={() => deleteNode(n.id)}>×</button>
+                  </div>
+                  <div className="node-title">{n.operation.label}</div>
+                  <div className="node-body">
+                    {Array.from({ length: n.operation.inputs }, (_, i) => (
+                      <div key={i} className="input-row">in{i}</div>
+                    ))}
+                  </div>
                   {Array.from({ length: n.operation.inputs }, (_, i) => (
-                    <div key={i} className="input-row">in{i}</div>
+                    <div key={i} className="port input multi"
+                         style={{ top: 30 + (60 / (n.operation.inputs + 1)) * (i + 1) }}
+                         onMouseUp={(e) => finishConnect(e, n.id, i)} />
                   ))}
+                  <div className="port output" onMouseDown={(e) => startConnect(e, n.id)} />
                 </div>
-                {Array.from({ length: n.operation.inputs }, (_, i) => (
-                  <div key={i} className="port input multi"
-                       style={{ top: 30 + (60 / (n.operation.inputs + 1)) * (i + 1) }}
-                       onMouseUp={(e) => finishConnect(e, n.id, i)} />
-                ))}
-                <div className="port output" onMouseDown={(e) => startConnect(e, n.id)} />
-              </div>
-            );
-          })}
+              );
+            })}
+          </div>
         </div>
 
         {/* ===== Right palette ===== */}
